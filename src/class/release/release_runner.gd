@@ -94,11 +94,22 @@ func _finish(result:Dictionary, code:int) -> void:
 """
 
 
-static func godot(project_dir:String, args:Array) -> Dictionary:
+## `env` is set for the child only: OS.execute inherits this process's environment, so each var
+## is swapped in around the call and the previous value put back.
+static func godot(project_dir:String, args:Array, env:Dictionary = {}) -> Dictionary:
 	var full_args = ["--headless", "--path", project_dir]
 	full_args.append_array(args)
+	var previous = {}
+	for key in env:
+		previous[key] = OS.get_environment(key) if OS.has_environment(key) else null
+		OS.set_environment(key, env[key])
 	var output = []
 	var code = OS.execute(OS.get_executable_path(), full_args, output, true)
+	for key in previous:
+		if previous[key] == null:
+			OS.unset_environment(key)
+		else:
+			OS.set_environment(key, previous[key])
 	return {"exit": code, "output": "".join(output)}
 
 
@@ -173,6 +184,22 @@ static func result_of(output:String) -> Dictionary:
 
 
 ## Parse/compile/load errors in a Godot run's output, each with its "at:" line when present.
+## Every "SCRIPT ERROR:" and engine "ERROR:" line, each joined with its "at:" line. Wider than
+## script_errors: runtime failures such as a null .new() or a missing dir have no parse marker.
+static func runtime_lines(output:String) -> Array[String]:
+	var lines = output.split("\n")
+	var out:Array[String] = []
+	for i in lines.size():
+		var line = lines[i].strip_edges()
+		if not (line.begins_with("SCRIPT ERROR:") or line.begins_with("ERROR:")):
+			continue
+		if i + 1 < lines.size() and lines[i + 1].strip_edges().begins_with("at:"):
+			line += "  " + lines[i + 1].strip_edges()
+		if not line in out:
+			out.append(line)
+	return out
+
+
 static func script_errors(output:String) -> Array[String]:
 	var regexes = _ERROR_PATTERNS.map(func(p):
 		var r = RegEx.new()

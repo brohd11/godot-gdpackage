@@ -14,6 +14,7 @@ gdpackage export --release --local my_plugin
 2. **Fetch.** Repos are mirrored under the OS cache dir (`gdpackage/repos`). A mirrored tag is never re-fetched. `--refresh` checks every cached tag against its remote and fails if one was moved.
 3. **Workspace.** Each dependency's addon folder, at its tag, is copied into its [install path](#where-a-dependency-installs). A released GDPackage (the [toolchain](#toolchain-and-lock-file)) runs the export headless there. Workspaces are reused while the resolved tags and the toolchain stay the same.
 4. **Verify.** Every exported variant is installed into an empty project with its `compile_require` deps (and whatever those need), and every script and resource is loaded. Any parse, compile or load error moves the output to `<plugin_folder>-unverified`.
+5. **Boot.** A variant that passes and has a `plugin.cfg` is reopened, enabled the way a user enables it (so `_enable_plugin` runs, and a collection turns on its sub-plugins), left running for `verify_boot_seconds` (default 3), then disabled. Any `ERROR` or `SCRIPT ERROR` the bare editor didn't print before shutdown also moves the output to `-unverified`. Leak reports at exit don't count. This catches path strings that were never rewritten, files left out of the export, and init that fails at runtime. `HOME`/`USERPROFILE` point into the verify project, so writes to `~` stay out of your home and the plugin starts as on a fresh install. Turn it off with `verify_boot: false`.
 
 ## Version selection
 

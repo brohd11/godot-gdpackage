@@ -98,6 +98,12 @@ static func parse_skipped(plugin_dir:String) -> Array[String]:
 ## Errors from loading the export, installed at install_path in a clean project at work_dir; []
 ## means it compiled. `extra_installs` maps res:// install paths to source dirs, for runtime deps.
 static func compile_errors(plugin_dir:String, install_path:String, work_dir:String, extra_installs:Dictionary = {}) -> Array[String]:
+	return compile_run(plugin_dir, install_path, work_dir, extra_installs).errors
+
+
+## compile_errors plus the raw output, which BootCheck subtracts as the bare editor's own noise.
+## Returns {errors: Array[String], output: String}.
+static func compile_run(plugin_dir:String, install_path:String, work_dir:String, extra_installs:Dictionary = {}) -> Dictionary:
 	plugin_dir = plugin_dir.trim_suffix("/")
 	install_path = install_path.trim_suffix("/")
 	var errors:Array[String] = []
@@ -106,7 +112,7 @@ static func compile_errors(plugin_dir:String, install_path:String, work_dir:Stri
 		ReleaseRunner.remove_dir(work_dir)
 	if not ReleaseRunner.copy_dir(plugin_dir, work_dir.path_join(install_path.trim_prefix("res://"))):
 		errors.append("could not install %s into %s" % [plugin_dir, work_dir])
-		return errors
+		return {"errors": errors, "output": ""}
 	for extra in extra_installs:
 		ReleaseRunner.copy_dir(extra_installs[extra], work_dir.path_join(extra.trim_prefix("res://")))
 
@@ -136,7 +142,7 @@ static func compile_errors(plugin_dir:String, install_path:String, work_dir:Stri
 		if skip.any(func(path): return path in err):
 			continue
 		errors.append(err)
-	return errors
+	return {"errors": errors, "output": output}
 
 
 ## A reference as written, mapped back onto disk. The install path means the export dir once

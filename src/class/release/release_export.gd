@@ -15,6 +15,7 @@ const RepoCache = preload("res://addons/gdpackage/src/class/release/repo_cache.g
 const ReleaseWorkspace = preload("res://addons/gdpackage/src/class/release/release_workspace.gd")
 const ReleaseRunner = preload("res://addons/gdpackage/src/class/release/release_runner.gd")
 const CompileCheck = preload("res://addons/gdpackage/src/class/release/compile_check.gd")
+const BootCheck = preload("res://addons/gdpackage/src/class/release/boot_check.gd")
 const Toolchain = preload("res://addons/gdpackage/src/class/release/toolchain.gd")
 const ReleaseCache = preload("res://addons/gdpackage/src/class/release/release_cache.gd")
 const PackageFetcher = preload("res://addons/gdpackage/src/class/release/package_fetcher.gd")
@@ -159,6 +160,8 @@ static func _export_release(plugin_name:String, refresh:bool, local:bool, tree_d
 		if entry.get("verify", false):
 			verify_installs[entry.path] = ws.path_join(entry.path.trim_prefix("res://"))
 	var failures:Array[String] = []
+	var verify_boot:bool = options.get("verify_boot", true)
+	var boot_seconds = float(options.get("verify_boot_seconds", BootCheck.DEFAULT_SECONDS))
 	for exported in run.result.exports:
 		var plugin_dir = String(exported.dir).trim_suffix("/")
 		var label = plugin_dir.trim_prefix(full_export_path.trim_suffix("/") + "/")
@@ -168,18 +171,28 @@ static func _export_release(plugin_name:String, refresh:bool, local:bool, tree_d
 		if not parse_skipped.is_empty():
 			reporter.info("  %s: compile check skips %d gdp-skip-parse file(s): %s" % [label, parse_skipped.size(), ", ".join(parse_skipped)])
 		var work_dir = cache.root.path_join("verify").path_join(label.replace("/", "_"))
-		var errs = CompileCheck.compile_errors(plugin_dir, exported.install_path, work_dir, verify_installs)
+		var compiled = CompileCheck.compile_run(plugin_dir, exported.install_path, work_dir, verify_installs)
+		var errs:Array[String] = compiled.errors
 		for e in errs:
 			failures.append("%s: %s" % [label, e])
+		# booting code that doesn't compile would only repeat those errors
+		if errs.is_empty() and verify_boot and FileAccess.file_exists(plugin_dir.path_join("plugin.cfg")):
+			reporter.info("  %s: boot check (%ss)" % [label, boot_seconds])
+			var boot_errs = BootCheck.boot_errors(plugin_dir, exported.install_path, work_dir, compiled.output, boot_seconds)
+			for e in boot_errs:
+				failures.append("%s: boot: %s" % [label, e])
+			errs.append_array(boot_errs)
 		if errs.is_empty():
 			ReleaseRunner.remove_dir(work_dir)
 		else:
-			_note("  compile check project kept at " + work_dir)
+			_note("  verify project kept at " + work_dir)
 
 	if not failures.is_empty():
 		for f in failures:
 			_note("  " + f)
 		_mark_unverified(full_export_path)
+		if failures.all(func(f): return ": boot: " in f):
+			return _fail("plugin raises errors on boot; moved to *%s" % UNVERIFIED_SUFFIX)
 		return _fail("output does not compile on its own; moved to *%s" % UNVERIFIED_SUFFIX)
 	zips = written
 	return true
