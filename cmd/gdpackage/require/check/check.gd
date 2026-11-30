@@ -44,6 +44,7 @@ func _get_completions(ctx:Completion):
 
 func _execute(ctx:Context):
 	var sections:Array[String] = []
+	var unresolved:Array = []
 	if all_flag or not tags_flag:
 		var report = RequireReport.build(positional_args[0])
 		if not report.errors.is_empty():
@@ -54,16 +55,21 @@ func _execute(ctx:Context):
 		if report.folder_scan:
 			ctx.append_error(RequireReport.folder_scan_note(report))
 		sections.append(RequireReport.format(report, verbose_flag) if all_flag else "\n".join(RequireUpdate.self_list(report, verbose_flag)))
+		# Rows update can't pin would vanish from the list; say why, as update fails on them.
+		if not all_flag:
+			unresolved = RequireUpdate.resolve_target(report).errors
+			for e in unresolved:
+				ctx.append_error(e)
 	if not tags_flag:
 		ctx.append_output("\n\n".join(sections))
-		return ExitCode.OK
+		return ExitCode.FAIL if not unresolved.is_empty() else ExitCode.OK
 
 	var result = RequireCheck.check_tags(_package_dir(positional_args[0]))
 	sections.append(RequireCheck.format(result))
 	ctx.append_output("\n\n".join(sections))
 	for e in result.errors:
 		ctx.append_error(e)
-	if not result.errors.is_empty() or result.rows.any(func(r): return not r.ok):
+	if not unresolved.is_empty() or not result.errors.is_empty() or result.rows.any(func(r): return not r.ok):
 		return ExitCode.FAIL
 	return ExitCode.OK
 

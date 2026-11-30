@@ -23,7 +23,7 @@ const CFG_NAMES = DepResolver.CFG_NAMES
 
 ## {target, plugin_name, config_path, groups: {from_package: {config, rows: [{dir, id, via, files,
 ## declared, refs}]}}, loose: {dir: files}, unused: {from_package: [id]}, errors}. `declared` is
-## "build", "compile" or "". `refs` is every reference behind the row, {from, line, kind, raw, to},
+## "build", "compile", "external" (in the config's `external` dirs, never a require) or "". `refs` is every reference behind the row, {from, line, kind, raw, to},
 ## sorted - `files` counts distinct targets, refs where each is made. A from_package of "" is a
 ## dependent outside any package. Top-level `files` is the crawl's roots and `external_dirs` the
 ## packages it left out, both for the minimum_engine_version stamp. other_transfers sources count
@@ -112,6 +112,8 @@ static func build(plugin_name:String) -> Dictionary:
 			var identity = identities[package]
 			needed_ids[identity.id] = true
 			var state = "compile" if declared.compile.has(identity.id) else ("build" if declared.build.has(identity.id) else "")
+			if _in_external(package, external_dirs):
+				state = "external"
 			var row_refs:Array = refs.get("%s|%s" % [from, package], [])
 			row_refs.sort_custom(func(a, b): return a.from < b.from if a.from != b.from else a.line < b.line)
 			rows.append({"dir": package, "id": identity.id, "via": identity.via, "files": needed[from][package],
@@ -160,7 +162,11 @@ static func format(report:Dictionary, verbose:bool = false) -> String:
 		for r in rows:
 			var name = r.id.trim_prefix("github.com/") if r.id != "" else "(no git origin or url=)"
 			var state = "n/a"
-			if from != "" and r.id != "":
+			if r.declared == "external":
+				state = "external"
+				if r.id == "":
+					name = r.dir
+			elif from != "" and r.id != "":
 				state = "declared (%s)" % r.declared if r.declared != "" else "MISSING"
 			lines.append("    %-40s %-18s %3d file%s  %s%s" % [name, state, r.files, " " if r.files == 1 else "s",
 				r.dir, "  [url=]" if r.via == "url=" else ""])
@@ -223,6 +229,15 @@ static func _folder_roots(package_dir:String, target:String, cache:Dictionary) -
 		if _package_dir(file, cache) == target:
 			roots.append(file)
 	return roots
+
+
+## Whether package `dir` sits in one of the config's `external` dirs (trailing "/").
+static func _in_external(dir:String, external_dirs:Dictionary) -> bool:
+	var probe = dir.trim_suffix("/") + "/"
+	for ext:String in external_dirs:
+		if probe.begins_with(ext):
+			return true
+	return false
 
 
 ## Says the requirements come from the whole folder, not an export crawl; "" otherwise.

@@ -33,6 +33,8 @@ static func run_tests() -> Dictionary:
 	_test_verbose_refs()
 	_test_other_transfers_required()
 	_test_folder_scan_fallback()
+	_test_external_rows_skipped()
+	_test_external_dir_report()
 
 	var output:Array[String] = []
 	output.append("require_update: %d passed, %d failed" % [_passed, _failures.size()])
@@ -341,6 +343,60 @@ static func _test_folder_scan_fallback() -> void:
 	var result = RequireUpdate.apply(report, false, false)
 	_check("folder scan update errors", result.errors, [])
 	_check("folder scan update adds the requirement", result.added, ["me/lib@v1.0.0"])
+	_remove_tree(root)
+
+
+## An external row is never a require: no spec, and no error for its missing repo id.
+static func _test_external_rows_skipped() -> void:
+	var root = ProjectSettings.globalize_path("user://pe_require_update_external")
+	for d in ["ab", "vendor"]:
+		DirAccess.make_dir_recursive_absolute(root.path_join(d))
+	var target = root.path_join("")
+	_write(root.path_join("ab/version.cfg"), '[plugin]\nversion="1.0.0"\n')
+	_write(root.path_join("plugin.cfg"), '[plugin]\nname="t"\nversion="0.1.0"\nrequire=[]\n')
+	var report = {"target": target, "config_path": root.path_join("plugin_export.yml"), "groups": {target: {"rows": [
+		{"id": "github.com/a/b", "dir": root.path_join("ab"), "via": "cfg", "declared": ""},
+		{"id": "", "dir": root.path_join("vendor"), "via": "", "declared": "external"},
+	]}}}
+	var resolved = RequireUpdate.resolve_target(report)
+	_check("external: no errors", resolved.errors, [])
+	_check("external: no spec", resolved.specs.map(func(s): return s.spec), ["a/b@v1.0.0"])
+	var result = RequireUpdate.apply(report, false, false)
+	_check("external: apply adds only the real require", [result.errors, result.added], [[], ["a/b@v1.0.0"]])
+	for f in ["ab/version.cfg", "plugin.cfg", "ab", "vendor", ""]:
+		DirAccess.remove_absolute(root.path_join(f))
+
+
+## A package in the export config's `external` dirs, with neither git origin nor url=, is reported
+## as external, and update succeeds without it.
+static func _test_external_dir_report() -> void:
+	# Not under fixtures/: the dep scanner skips anything inside an export-ignore dir.
+	var root = "res://addons/zz_require_external_%d" % Time.get_ticks_usec()
+	var pkg = root.path_join("pkg")
+	var vendor = root.path_join("vendor")
+	var config = pkg.path_join("_export_ignore/export.yml")
+	var files = {
+		vendor.path_join("plugin.cfg"): '[plugin]\nname="vendor"\nversion="1.0.2"\n',
+		vendor.path_join("utils/v.gd"): "extends RefCounted\n",
+		pkg.path_join("package.cfg"): '[package]\nname="pkg"\nversion="0.1.0"\n',
+		pkg.path_join("src/main.gd"): 'extends RefCounted\nconst V = preload("%s")\n' % vendor.path_join("utils/v.gd"),
+		config: 'export_root: "%s"\nplugin_folder: "Pkg"\nexternal:\n  - "%s/"\noptions:\n  overwrite: true\nexports:\n  -\n    source: "%s"\n    export_name: "pkg"\n    export_folder: "addons/pkg"\n' \
+				% [root.path_join("exports"), vendor, pkg],
+	}
+	for path in files:
+		DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+		if not _write(path, files[path]):
+			_remove_tree(root)
+			return
+
+	var report = RequireReport.build(pkg)
+	_check("external report errors", report.errors, [])
+	var rows = report.get("groups", {}).get(pkg, {}).get("rows", [])
+	_check("external dir is a row marked external", rows.map(func(r): return [r.dir, r.declared]), [[vendor, "external"]])
+	_check("format names it external", "external" in RequireReport.format(report), true)
+	_check("self list leaves it out", RequireUpdate.self_list(report), [])
+	var result = RequireUpdate.apply(report, false, false)
+	_check("update succeeds without it", [result.errors, result.added], [[], []])
 	_remove_tree(root)
 
 

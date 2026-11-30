@@ -25,6 +25,8 @@ static func resolve_target(report:Dictionary) -> Dictionary:
 		out.errors.append("%s has no package cfg (%s)" % [report.get("plugin_name", ""), "/".join(CFG_NAMES)])
 		return out
 	for row in report.get("groups", {}).get(target, {}).get("rows", []):
+		if row.get("declared", "") == "external": # supplied by the user's project, never required
+			continue
 		if row.id == "":
 			out.errors.append("%s has no git origin and no url= in its cfg" % row.dir)
 			continue
