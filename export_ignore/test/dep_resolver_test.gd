@@ -166,6 +166,10 @@ static func _test_export_config() -> void:
 		'external:\n  - "a/b/release@v1"\n  - "res://addons/local"\nexports:\n  - source: "res://x"\n    external: ["c/d@v2", "a/b/release@v1"]\n', "yml")
 	_check("external: specs as compile, dirs skipped, deduplicated", [ext.error, ext.requires.map(func(r): return [r.dep.repo_id, r.compile, r.test, r.dep.kind])],
 		["", [["github.com/a/b", true, false, "release"], ["github.com/c/d", true, false, "source"]]])
+	ext = DepResolver.requires_in_export_config(
+		'external:\n  - dir: "res://addons/t"\n    url: "https://github.com/o/t/release@v1.0.2-stable"\n  - dir: "res://addons/u"\n  - "res://addons/v"\nexports: []\n', "yml")
+	_check("external: {dir, url} is a compile requirement, url-less dicts skipped", [ext.error, ext.requires.map(func(r): return [r.dep.repo_id, r.compile, r.dep.kind, r.dep.tag])],
+		["", [["github.com/o/t", true, "release", "v1.0.2-stable"]]])
 	_check("cfg_require: [addon] list wins", DepResolver.cfg_require('[plugin]\nrequire=["a/b@v1"]\n[addon]\nrequire=[\n"c/d@v1",\n]\n'), ["c/d@v1"])
 	_check("cfg_require: [plugin] list when [addon] has none", DepResolver.cfg_require('[addon]\nname="x"\n[plugin]\nrequire=["a/b@v1"]\n'), ["a/b@v1"])
 	_check("cfg_require: other section ignored", DepResolver.cfg_require('[deps]\nrequire=["a/b@v1"]\n[plugin]\nname="x"\n').size(), 0)

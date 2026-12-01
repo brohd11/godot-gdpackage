@@ -168,6 +168,7 @@ static func requires_in_data(data:Dictionary, cfg_text:String, with_tests:bool =
 
 
 ## Require specs among the config's `external` entries, top-level and per export; res:// dirs skipped.
+## A `{dir, url}` entry contributes its url.
 static func external_specs(data:Dictionary) -> Array[String]:
 	var values = [data.get(EXTERNAL_KEY)]
 	var exports = data.get("exports", [])
@@ -177,12 +178,24 @@ static func external_specs(data:Dictionary) -> Array[String]:
 				values.append(e.get(EXTERNAL_KEY))
 	var out:Array[String] = []
 	for value in values:
-		var items = value if value is Array else ([value] if value is String else [])
+		var items = value if value is Array else ([value] if value is String or value is Dictionary else [])
 		for item in items:
-			var spec = str(item).strip_edges()
-			if spec != "" and not spec.begins_with("res://") and not spec in out:
+			var spec = external_entry_spec(item)
+			if spec != "" and not spec in out:
 				out.append(spec)
 	return out
+
+
+## The require spec an `external` entry names, or "" for a res:// dir. A `{dir, url}` entry's url is
+## a spec too; a leading http(s):// is dropped so a pasted repo link still parses.
+static func external_entry_spec(item) -> String:
+	var spec = ""
+	if item is Dictionary:
+		var url = item.get("url")
+		spec = url.strip_edges() if url is String else ""
+	elif item is String and not item.strip_edges().begins_with("res://"):
+		spec = item.strip_edges()
+	return spec.trim_prefix("https://").trim_prefix("http://")
 
 
 static func _is_clone_spec(spec:String) -> bool:

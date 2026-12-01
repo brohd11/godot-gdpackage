@@ -2,7 +2,8 @@
 extends RefCounted
 ## Resolves export config `external:` entries: packages a release references but never bundles.
 ## A res:// entry names a dir as-is. Anything else is a require spec, matched to a local package by
-## the release workspace's install map, then its cfg url=, then a checkout's git origin. Specs also
+## the release workspace's install map, then its cfg url=, then a checkout's git origin. A
+## `{dir, url}` entry names both, for a vendored addon with no identity of its own. Specs also
 ## go into the released cfg's require, and DepResolver installs them for build and compile.
 
 const DepResolver = preload("res://addons/gdpackage/src/class/release/dep_resolver.gd")
@@ -14,23 +15,33 @@ const ReleaseRunner = preload("res://addons/gdpackage/src/class/release/release_
 const INSTALLED_MAP = "res://addons/" + ReleaseRunner.EXPORT_AUTORUN_DIR + "/installed.json"
 
 
-## Config value -> list of entries; accepts a list or a single string, like exported_require.
+## Config value -> list of entries (strings, or `{dir, url}` dicts with a dir); accepts a list or a
+## single entry, like exported_require.
 static func entries(value) -> Array:
-	if value is Array:
-		return value.filter(func(e): return e is String and e.strip_edges() != "").map(func(e): return e.strip_edges())
-	if value is String and value.strip_edges() != "":
-		return [value.strip_edges()]
-	return []
+	var out = []
+	for e in (value if value is Array else [value]):
+		if e is String and e.strip_edges() != "":
+			out.append(e.strip_edges())
+		elif e is Dictionary and e.get("dir") is String and e.dir.strip_edges() != "":
+			var entry = {"dir": e.dir.strip_edges()}
+			if e.get("url") is String and e.url.strip_edges() != "":
+				entry.url = e.url.strip_edges()
+			out.append(entry)
+	return out
 
 
-## {dirs: Array[String] (trailing "/"), specs: Array[String], errors: Array[String]}.
+## {dirs: Array[String] (trailing "/"), specs: Array[String], errors: Array[String]}. `items` are
+## entries() output.
 ## `dev_repos` (repo_id -> res:// dir) is scanned on demand when null; tests pass their own, and
 ## an `installed_map` path of their own.
 static func resolve(items:Array, root:String = "res://addons", dev_repos = null, installed_map:String = INSTALLED_MAP) -> Dictionary:
 	var out = {"dirs": [], "specs": [], "errors": []}
 	var installed = _read_map(installed_map)
 	var url_index = null
-	for item:String in items:
+	for item in items:
+		if item is Dictionary:
+			_resolve_pair(item, out)
+			continue
 		if item.begins_with("res://"):
 			if not DirAccess.dir_exists_absolute(item):
 				out.errors.append("external dir does not exist: " + item)
@@ -56,6 +67,21 @@ static func resolve(items:Array, root:String = "res://addons", dev_repos = null,
 		_add_dir(out.dirs, dir)
 		out.specs.append(item)
 	return out
+
+
+## A `{dir, url}` entry: the dir as given, its url as the spec - no lookup, the pair is the link.
+static func _resolve_pair(item:Dictionary, out:Dictionary) -> void:
+	var dir:String = item.dir
+	if not dir.begins_with("res://") or not DirAccess.dir_exists_absolute(dir):
+		out.errors.append("external dir does not exist: " + dir)
+		return
+	var spec = DepResolver.external_entry_spec(item)
+	if spec != "" and DepResolver.parse_dep(spec) == null:
+		out.errors.append("external %s: url is not a require spec: %s" % [dir, item.url])
+		return
+	_add_dir(out.dirs, dir)
+	if spec != "" and not spec in out.specs:
+		out.specs.append(spec)
 
 
 ## repo_id of the package cfg url= in `dir`, or "".

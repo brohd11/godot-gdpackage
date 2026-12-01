@@ -44,6 +44,9 @@ static func _test_entries() -> void:
 		ExternalDeps.entries([" a/b ", "", 3, "res://x"]), ["a/b", "res://x"])
 	_check("entries: single string", ExternalDeps.entries("a/b@v1"), ["a/b@v1"])
 	_check("entries: absent", ExternalDeps.entries(null), [])
+	_check("entries: {dir, url} kept trimmed, dir-less dict dropped",
+		ExternalDeps.entries([{"dir": " res://x ", "url": " a/b@v1 "}, {"url": "a/b"}, {"dir": "res://y", "url": ""}]),
+		[{"dir": "res://x", "url": "a/b@v1"}, {"dir": "res://y"}])
 
 
 static func _test_resolve() -> void:
@@ -76,6 +79,19 @@ static func _test_resolve() -> void:
 	r = ExternalDeps.resolve(["owner/lib-a/release@v1"], ROOT, no_git, ROOT.path_join("installed.json"))
 	_check("spec: workspace install map wins over url=", r.dirs, [ROOT.path_join("lib_b") + "/"])
 	_check("spec: /release kept as written", r.specs, ["owner/lib-a/release@v1"])
+
+	var pair = {"dir": REAL_DIR, "url": "owner/vendored/release@v1.0.2-stable"}
+	r = ExternalDeps.resolve([pair], ROOT, no_git)
+	_check("pair: its dir and its url, no lookup", [r.dirs, r.specs, r.errors],
+		[[REAL_DIR + "/"], ["owner/vendored/release@v1.0.2-stable"], []])
+	r = ExternalDeps.resolve([{"dir": REAL_DIR, "url": "https://github.com/owner/vendored/release@v1"}], ROOT, no_git)
+	_check("pair: https:// dropped", r.specs, ["github.com/owner/vendored/release@v1"])
+	r = ExternalDeps.resolve([{"dir": "res://addons/does_not_exist", "url": "owner/x@v1"}], ROOT, no_git)
+	_check("pair: missing dir is an error", [r.errors.size(), r.specs], [1, []])
+	r = ExternalDeps.resolve([{"dir": REAL_DIR, "url": "not a spec"}], ROOT, no_git)
+	_check("pair: bad url is an error", [r.errors.size(), r.dirs], [1, []])
+	r = ExternalDeps.resolve([{"dir": REAL_DIR}], ROOT, no_git)
+	_check("pair: no url is a plain dir", [r.dirs, r.specs], [[REAL_DIR + "/"], []])
 
 	_check("dir_repo_id: from url=", ExternalDeps.dir_repo_id(ROOT.path_join("lib_a")),
 		DepResolver.parse_dep("owner/lib-a").repo_id)

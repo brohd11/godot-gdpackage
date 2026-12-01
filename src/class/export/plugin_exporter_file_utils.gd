@@ -533,7 +533,7 @@ class KeysConfig:
 	const TEST_REQUIRE = "test_require"
 	const EXPORTED_REQUIRE = "exported_require"
 	const COMPILE_REQUIRE = "compile_require"
-	## Packages referenced but never bundled; also accepted per export entry.
+	## Packages referenced but never bundled: specs, res:// dirs or {dir, url}; also per export entry.
 	const EXTERNAL = "external"
 	
 	const EXPORTS = "exports"

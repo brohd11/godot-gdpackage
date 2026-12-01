@@ -239,7 +239,7 @@ func _resolve_external(value, export_config_path:String) -> Dictionary:
 	# Specs need no check: DepResolver installs them for build and compile on its own.
 	var required = _ExternalDeps.repo_ids(exported_require + Array(_ExternalDeps.DepResolver.cfg_require(cfg_text)))
 	for item in items:
-		if item.begins_with("res://") and not required.has(_ExternalDeps.dir_repo_id(item)):
+		if item is String and item.begins_with("res://") and not required.has(_ExternalDeps.dir_repo_id(item)):
 			reporter.warn("GDPackage - external dir %s is in no require list; installers will not know to add it" % item)
 	return {"dirs": resolved.dirs, "specs": resolved.specs}
 
