@@ -353,6 +353,13 @@ static func _test_other_transfers() -> void:
 	_check("non-recursive top file", export.valid_files_for_transfer.get(top, {}).get(Keys.TO), DIR + "out/bundled/top.gd")
 	_check("scanned transfer gathers preload", export.files_to_copy.has(leaf), true)
 	_check("scanned transfer gathers class", export.global_classes_used.has("TransferClass"), true)
+	# A transfer that preloads another transferred file (a cmd/manifest.gd) keeps both at their transfer paths.
+	var hub = _w("cmds/manifest.gd", 'const Child = preload("%s")\n' % (DIR + "cmds/child/child.gd"))
+	var child = _w("cmds/child/child.gd", "extends RefCounted\n")
+	export = _transfer([{Keys.FROM: DIR + "cmds", Keys.TO: "cmd", Keys.RECURSIVE: true}])
+	_check("transferred dep keeps transfer path", export.files_to_copy.get(child, {}).get(Keys.TO), DIR + "out/cmd/child/child.gd")
+	_check("transferred dep installed path", export.adjusted_remote_paths.get(child), DIR + "plugin/cmd/child/child.gd")
+	_check("transferred hub still copied", export.files_to_copy.has(hub), true)
 	export = _transfer([{Keys.FROM: top, Keys.TO: "same.gd"}, {Keys.FROM: nested, Keys.TO: "same.gd"}])
 	_check("shared destination aborts", export.export_valid, false)
 	_check("shared destination not copied", export.valid_files_for_transfer.is_empty(), true)

@@ -247,6 +247,9 @@ func get_file_dependencies():
 		var data = file_dependencies.get(remote_path, {})
 		var dependent:String = data.get(_KeysData.DEPENDENT, "")
 		var dependency_dir = data.get(_KeysData.DEPENDENCY_DIR)
+		# A transferred file that another file also preloads ships where its transfer puts it, not also in vendor/.
+		if valid_files_for_transfer.has(remote_path):
+			continue
 		if _UtilsRemote.UFile.is_file_in_directory(remote_path, source):
 			# Ordinary local files were already selected; a skipped test needs restoring here.
 			if ignored_tests.has(remote_path) and not files_to_copy.has(remote_path):
