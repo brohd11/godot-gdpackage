@@ -77,7 +77,11 @@ func _run() -> void:
 		for e in data.exports:
 			var folder = file_utils.get_export_folder(e, config)
 			var package = full.path_join(file_utils.get_export_name(e, data.plugin_folder, config))
-			exports.append({"dir": package.path_join(folder), "install_path": "res://" + folder.trim_suffix("/")})
+			var row = {"dir": package.path_join(folder), "install_path": "res://" + folder.trim_suffix("/")}
+			# Per-export override of options.verify_boot, e.g. a command-only build with a cfg but no plugin script.
+			if e is Dictionary and e.has("verify_boot"):
+				row["verify_boot"] = e.verify_boot
+			exports.append(row)
 	_finish({"ok": ok, "full_export_path": full, "exports": exports}, 0 if ok else 1)
 
 # Not can_instantiate(): scripting is off in the editor, so that is false for any non-@tool script

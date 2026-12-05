@@ -34,6 +34,7 @@ Requirement keys accept a spec or a list of specs. See [Releases](releases.md#bu
   - Bundles: a bundled plugin's gdsh commands are never gathered, and gdsh only finds a top-level plugin's `cmd/`. For each one, map `from: res://addons/<x>/cmd/<x>/` → `to: cmd/<x>/` (`recursive: true`), and add `to: cmd/.gdignore`.
 - `external` - more external entries for this export only, added to the top-level list.
 - `ignore_dependencies` - do not export any dependencies for the files. All or nothing; use `external` to leave out particular packages. Also accepted under `options`.
+- `verify_boot` - overrides `options.verify_boot` for this export. Set it false for a build that ships a `plugin.cfg` but is not a plugin, such as a command-only gdsh build with no plugin script.
 - `parser_overide_settings` - optional per-export override of `parser_settings`, same structure.
 
 ### External packages
@@ -63,7 +64,7 @@ external:
 - `include_project_license` - bool, defaults false. Each copied file is matched to the closest LICENSE above it, so a nested library keeps its own. `res://LICENSE` is held out of that matching, since it would claim every file no other license covers. Turn this on for a plugin with no LICENSE of its own that takes the project's; it ships at the export root. Ignored when the plugin has one.
 - `use_tag_in_cfg` - bool. Uses Git describe to set the exported cfg version. New configs set it true; an omitted key is false.
 - `include_min_version` - bool, defaults true. Writes the scanned minimum Godot version into the exported cfg when the API index is available.
-- `verify_boot` - bool, defaults true. Release verification enables the exported plugin and fails on errors it raises while running. See [Releases](releases.md#release-export). Turn it off for a plugin that needs a display or an extension the verify project doesn't have.
+- `verify_boot` - bool, defaults true. Release verification enables the exported plugin and fails on errors it raises while running. See [Releases](releases.md#release-export). Turn it off for a plugin that needs a display or an extension the verify project doesn't have. An export entry may override it.
 - `verify_boot_seconds` - number, defaults 3. How long the plugin runs during that check.
 - `toolchain` - released GDPackage version used for isolated builds. Defaults to the development GDPackage version. See [Toolchains](releases.md#toolchain-and-lock-file).
 - `parser_settings` - dictionary of settings for the file parsers. Applied to all exports unless overridden.

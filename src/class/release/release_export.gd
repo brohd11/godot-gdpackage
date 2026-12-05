@@ -176,7 +176,10 @@ static func _export_release(plugin_name:String, refresh:bool, local:bool, tree_d
 		for e in errs:
 			failures.append("%s: %s" % [label, e])
 		# booting code that doesn't compile would only repeat those errors
-		if errs.is_empty() and verify_boot and FileAccess.file_exists(plugin_dir.path_join("plugin.cfg")):
+		var boot_this = bool(exported.get("verify_boot", verify_boot))
+		if errs.is_empty() and verify_boot and not boot_this:
+			reporter.info("  %s: boot check off for this export" % label)
+		if errs.is_empty() and boot_this and FileAccess.file_exists(plugin_dir.path_join("plugin.cfg")):
 			reporter.info("  %s: boot check (%ss)" % [label, boot_seconds])
 			var boot_errs = BootCheck.boot_errors(plugin_dir, exported.install_path, work_dir, compiled.output, boot_seconds)
 			for e in boot_errs:

@@ -12,7 +12,7 @@ static func get_export_config_path(_target):
 	assert(false, "runner must not resolve targets through the pinned toolchain")
 	return ""
 static func get_export_data(_path):
-	return {"export_root": "res://output", "plugin_folder": "build", "exports": [{}]}
+	return {"export_root": "res://output", "plugin_folder": "build", "exports": [{}, {"verify_boot": false}]}
 static func get_full_export_path(root, folder, _config):
 	return ProjectSettings.globalize_path(root.path_join(folder))
 static func get_export_folder(_entry, _config):
@@ -39,6 +39,10 @@ static func run_tests() -> Dictionary:
 		failures.append("selected config failed: " + run.output)
 	elif run.result.exports[0].install_path != "res://lib/pkg":
 		failures.append("runner lost the non-addon install path")
+	elif run.result.exports[0].has("verify_boot"):
+		failures.append("runner added verify_boot to an export that doesn't set it")
+	elif run.result.exports[1].get("verify_boot", true) != false:
+		failures.append("runner dropped an export's verify_boot override")
 
 	# Test jobs may await frames, and still can't hang the parent: a deadline replaces the one-frame rule.
 	var job = root.path_join(Runner.TEST_JOB.trim_prefix("res://"))
