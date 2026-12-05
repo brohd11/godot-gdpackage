@@ -7,9 +7,9 @@ extends RefCounted
 ## picked Go-MVS style: each repo gets the highest tag any reachable requirement names, and a pick
 ## on another major line than a requirement fails (v0 and v1 share a line, as in Go). Repo access
 ## goes through `fetcher` (PackageFetcher, or a fake in tests); each package's addon folder and
-## install path come from PackageLayout.
+## install path come from GDPackageSpec.Layout.
 
-const PackageLayout = preload("res://addons/gdpackage/src/class/release/package_layout.gd")
+const Layout = preload("uid://bqy3lc16g483r") #! resolve GDPackageSpec.Layout
 const ExportIgnore = preload("uid://c4pt5djyuf8c") #! resolve GDPackageSpec.ExportIgnore
 const PackageCfg = preload("uid://ddo8w07hts45v") #! resolve GDPackageSpec.Cfg
 const RequireSpec = preload("uid://c8ab6cubarjx8") #! resolve GDPackageSpec.Require
@@ -212,32 +212,9 @@ static func unquote(value:String) -> String:
 	return value
 
 
-## `host/owner/repo`, lowercased, `www.` and `.git` dropped - gdaddon's source.RepoID. scp-style
-## remotes are accepted; a file:// url has no host, so it is keyed under `local/`.
+## `host/owner/repo`, lowercased, `www.` and `.git` dropped (GDPackageSpec.Require).
 static func repo_id_from_url(url:String) -> String:
-	url = url.strip_edges()
-	var host = ""
-	var path = ""
-	if url.begins_with("file://"):
-		host = "local"
-		path = url.trim_prefix("file://")
-	elif "://" in url:
-		var rest = url.get_slice("://", 1)
-		host = rest.get_slice("/", 0)
-		path = rest.substr(host.length())
-	elif "@" in url and ":" in url:
-		host = url.get_slice("@", 1).get_slice(":", 0)
-		path = url.get_slice(":", 1)
-	else:
-		return ""
-	host = host.get_slice("@", host.get_slice_count("@") - 1).trim_prefix("www.")
-
-	var parts = Array(path.lstrip("/").rstrip("/").split("/", false))
-	if parts.size() < 2:
-		return ""
-	if host == "local":
-		parts = parts.slice(parts.size() - 2) # keep it short; the full path is still the clone url
-	return ("%s/%s/%s" % [host, parts[0], String(parts[1]).trim_suffix(".git")]).to_lower()
+	return RequireSpec.repo_id_from_url(url)
 
 #endregion
 
@@ -616,7 +593,7 @@ func _package(id:String, url:String, tag:String, kind:String, canonical:String, 
 	else:
 		var cfg_value = func(dir:String, cfg_key:String) -> String:
 			return unquote(PackageCfg.section(_cfg_text(info, dir)).get(cfg_key, ""))
-		var located = PackageLayout.locate(fetcher.files(info), id, cfg_value, repo_id_from_url, default_dest)
+		var located = Layout.locate(fetcher.files(info), id, cfg_value, default_dest)
 		result = located if located.has("error") else {"info": info, "src": located.src, "dest": located.dest}
 	_packages[key] = result
 	return result

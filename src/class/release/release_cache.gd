@@ -1,13 +1,13 @@
 @tool
 extends RefCounted
-## GitHub releases as dependencies, picked the way gdaddon's source.AutoAsset does: a release with
-## exactly one uploaded asset installs that asset; a tag with no release, or a release with nothing
-## uploaded, installs the tag's source instead (lookup answers "none"); several uploads are
-## ambiguous. Assets are cached per tag and trusted as immutable; `refresh` re-downloads and fails
-## if an asset changed upstream.
+## GitHub releases as dependencies, the upload picked by GDPackageSpec.Uploads (as gdaddon picks it):
+## a tag with no release, or a release with nothing uploaded, answers "none". Assets are cached per tag
+## and trusted as immutable; `refresh` re-downloads and fails if an asset changed upstream.
 
 const DepResolver = preload("res://addons/gdpackage/src/class/release/dep_resolver.gd")
 const ReleaseRunner = preload("res://addons/gdpackage/src/class/release/release_runner.gd")
+const RequireSpec = preload("uid://c8ab6cubarjx8") #! resolve GDPackageSpec.Require
+const Uploads = preload("uid://d2suqh74xsti3") #! resolve GDPackageSpec.Uploads
 
 const API_URL = "https://api.github.com/repos/%s/releases/tags/%s"
 const NO_RELEASE_MARKER = ".no_release"
@@ -24,33 +24,21 @@ func _init(cache_root:String = "", refresh_assets:bool = false) -> void:
 	refresh = refresh_assets
 
 
-## Checksum and signature files published beside an asset; never the asset itself.
-const SIDECAR_EXTENSIONS = ["sha256", "sha512", "sha1", "md5", "sig", "asc", "minisig"]
-
-
-## The asset to install from GitHub release JSON: {name, url, api_url} for the single upload, {} when there
-## are none (install the source), or {error} when several uploads leave no automatic choice.
-## Sidecars (SIDECAR_EXTENSIONS) don't count, so a zip with its .sha256 is still a single upload.
-## `pattern` (a spec's `:<asset>` glob) narrows the uploads to the one it must match.
+## The asset to install from GitHub release JSON: {name, url, api_url}, {} when nothing is uploaded
+## (install the source), or {error} when the uploads leave no pick. `pattern` is a spec's `:<glob>`.
 static func auto_asset(release:Dictionary, pattern:String = "") -> Dictionary:
-	var uploads:Array = release.get("assets", []).filter(func(a):
-		return not str(a.get("name", "")).get_extension().to_lower() in SIDECAR_EXTENSIONS)
-	var names = uploads.map(func(a): return str(a.get("name", "")))
-	var tag = release.get("tag_name", "?")
-	if pattern != "":
-		var matched = uploads.filter(func(a): return str(a.get("name", "")).match(pattern))
-		if matched.size() == 1:
-			return _picked(matched[0])
-		if matched.is_empty():
-			return {"error": "release %s has no asset matching '%s' (%s)" % [tag, pattern, ", ".join(names) if not names.is_empty() else "no uploads"]}
-		return {"error": "'%s' matches %d assets of release %s (%s); narrow the pattern" % [
-			pattern, matched.size(), tag, ", ".join(matched.map(func(a): return str(a.get("name", ""))))]}
-	if uploads.size() == 1:
-		return _picked(uploads[0])
-	if uploads.is_empty():
-		return {}
-	return {"error": "release %s has %d uploaded assets (%s), so there is no automatic pick; pin one with /release@%s:<asset glob>, or drop /release to build from source" % [
-		tag, uploads.size(), ", ".join(names), tag]}
+	var assets:Array = release.get("assets", [])
+	var names = assets.map(func(a): return str(a.get("name", "")))
+	var req = RequireSpec.new()
+	req.kind = RequireSpec.KIND_RELEASE
+	req.tag = str(release.get("tag_name", "?"))
+	req.glob = pattern
+	var pick = Uploads.pick(names, false, req)
+	if pick.has("error"):
+		if pick.error == Uploads.ERR_NONE and not names.any(Uploads.is_upload):
+			return {}
+		return {"error": pick.message}
+	return _picked(assets[names.find(pick.pick)])
 
 
 static func _picked(asset:Dictionary) -> Dictionary:

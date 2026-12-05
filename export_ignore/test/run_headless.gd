@@ -17,7 +17,6 @@ const SUITES:PackedStringArray = [
 	"res://addons/gdpackage/export_ignore/test/require_consumers_test.gd",
 	"res://addons/gdpackage/export_ignore/test/repo_cache_test.gd",
 	"res://addons/gdpackage/export_ignore/test/toolchain_test.gd",
-	"res://addons/gdpackage/export_ignore/test/package_layout_test.gd",
 	"res://addons/gdpackage/export_ignore/test/release_cache_test.gd",
 	"res://addons/gdpackage/export_ignore/test/export_paths_test.gd",
 	"res://addons/gdpackage/export_ignore/test/global_rename_test.gd",

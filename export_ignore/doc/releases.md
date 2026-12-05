@@ -69,11 +69,13 @@ Releases are looked up through the GitHub API, which allows 60 requests an hour 
 
 ## Where a dependency installs
 
-A package can be laid out three ways, placed by the same rules as gdaddon:
+A package can be laid out three ways, placed by the gdpackage spec's package mode (the rules gdaddon and gdsh share):
 
 - A cfg at the package root: the package is the addon, and its cfg must say where it goes with `path="addons/..."` (or `dir=`). Without it the export fails.
 - A whole Godot project: the shallowest `addons/` folder is the anchor, so `addons/_lib/yaml_parser` installs at `res://addons/_lib/yaml_parser`.
-- Anything else, such as a release zip: the cfg folder's path under the package root (after a single wrapper folder is stripped) is its path under `addons/`.
+- Anything else, such as a release zip: the cfg folder's path under the package root is its path under `addons/`. A single top folder is stripped first when it is a wrapper: a folder holding the cfg, a version-stamped name such as `yaml-parser-2.1.0/`, or a host's source archive. A plain layout folder such as `addon_lib/` stays.
+
+An `addons/` folder inside a package (an export's `vendor/`) belongs to that package and is never the anchor.
 
 When a package holds several addon folders, only the one whose cfg `url=` names the repo is used. A `path=`/`dir=` in the chosen cfg always wins over the derived location.
 

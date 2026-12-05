@@ -500,7 +500,7 @@ static func _test_kinds() -> void:
 	var t = f.add("me/t", "v1", {"plugin.cfg": '[plugin]\n', EX: _ex(["me/y@v2"])})
 	f.add("me/y", "v2", {"project.godot": "", "addons/lib/y/version.cfg": '[plugin]\nurl="https://github.com/me/y"\n',
 		"addons/lib/y/" + EX: _ex(["me/z@v1"])})
-	f.add_release("me/y", "v2", {"y-2/lib/y/version.cfg": '[plugin]\nurl="https://github.com/me/y"\n', "y-2/lib/y/y.gd": ""})
+	f.add_release("me/y", "v2", {"y-2.0/lib/y/version.cfg": '[plugin]\nurl="https://github.com/me/y"\n', "y-2.0/lib/y/y.gd": ""})
 	f.add("me/z", "v1", {"plugin.cfg": '[plugin]\npath="addons/z"\n'})
 
 	var r = DepResolver.new(f)
@@ -517,7 +517,7 @@ static func _test_kinds() -> void:
 	_check("release: resolved " + str(r2.errors), lock2.is_empty(), false)
 	if not lock2.is_empty():
 		var y2 = _dep(lock2, "github.com/me/y")
-		_check("release: entry", [y2.kind, y2.asset, y2.package, y2.path], ["release", "pkg.zip", "y-2/lib/y", "res://addons/lib/y"])
+		_check("release: entry", [y2.kind, y2.asset, y2.package, y2.path], ["release", "pkg.zip", "y-2.0/lib/y", "res://addons/lib/y"])
 		_check("release: declares nothing", _dep(lock2, "github.com/me/z").is_empty(), true)
 
 	var t3 = f.add("me/t3", "v1", {"plugin.cfg": '[plugin]\n', EX: _ex(["me/z/release@v1"])})
