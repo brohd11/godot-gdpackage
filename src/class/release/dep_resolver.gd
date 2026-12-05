@@ -12,8 +12,9 @@ extends RefCounted
 const PackageLayout = preload("res://addons/gdpackage/src/class/release/package_layout.gd")
 const ExportIgnore = preload("uid://c4pt5djyuf8c") #! resolve GDPackageSpec.ExportIgnore
 const PackageCfg = preload("uid://ddo8w07hts45v") #! resolve GDPackageSpec.Cfg
+const RequireSpec = preload("uid://c8ab6cubarjx8") #! resolve GDPackageSpec.Require
 
-const DEFAULT_HOST = "github.com"
+const DEFAULT_HOST = RequireSpec.DEFAULT_HOST
 const CFG_NAMES = PackageCfg.NAMES
 const CONFIG_NAMES = ExportIgnore.CONFIG_NAMES
 const BUILD_KEY = "build_require"
@@ -22,10 +23,9 @@ const TEST_KEY = "test_require"
 const EXTERNAL_KEY = "external" # specs here are compile requirements; see requires_in_data
 const REQUIRE_REF = "@require" # build_require item standing for the package cfg's require list
 const TAGS_INCOMPARABLE = -99
-const KIND_SOURCE = "source"
-const KIND_RELEASE = "release"
-const KIND_CLONE = "clone" # gdaddon's install-only checkout marker; never valid in a require
-const CLONE_PREFIX = "clone:"
+const KIND_SOURCE = RequireSpec.KIND_SOURCE
+const KIND_RELEASE = RequireSpec.KIND_RELEASE
+const KIND_CLONE = RequireSpec.KIND_CLONE # gdaddon's install-only checkout marker; never valid in a require
 const TREE_TAG = "worktree" # the target's "tag" in resolve_tree: whatever is on disk
 
 class Dep:
@@ -58,51 +58,23 @@ func _init(fetcher_obj, dev_install_paths:Dictionary = {}, overrides:Dictionary 
 
 #region Parsing
 
-## `owner/repo[/source|/release][@tag]`, optionally led by a host (`gitlab.com/owner/repo`). A first
-## segment only counts as a host when it has a dot - that is what keeps `owner/repo/source` apart
-## from gdaddon's `host/owner/repo`. Plain (or /source) is the tag's tree, whose own requirements
-## join the selection; /release is its sealed release asset, for packages that can't be rebuilt
-## from source (GDExtension, third-party zips). `/release@tag:<glob>` picks the asset when a release
-## has several; git forbids `:` in tags, so the split is unambiguous. gdaddon's legacy `clone:` prefix
-## is dropped (read as source); its `/clone` is install-only, null here and reported by
-## requires_in_data. null for any other shape.
+## A cfg require spec through the shared grammar (GDPackageSpec.Require, SPEC.md section 2).
+## Plain (or /source) is the tag's tree, whose own requirements join the selection; /release is its
+## sealed release asset, for packages that can't be rebuilt from source. gdaddon's `/clone` is
+## install-only: null here, and reported by requires_in_data. null for any other invalid spec.
 static func parse_dep(item:String) -> Dep:
-	item = item.strip_edges().trim_prefix(CLONE_PREFIX)
-	var repo_part = item
-	var tag = ""
-	var asset = ""
-	var at = item.rfind("@")
-	if at >= 0:
-		repo_part = item.substr(0, at)
-		tag = item.substr(at + 1).strip_edges()
-		var colon = tag.find(":")
-		if colon >= 0:
-			asset = tag.substr(colon + 1).strip_edges()
-			tag = tag.substr(0, colon).strip_edges()
-			if asset == "":
-				return null
-	elif ":" in item:
+	var r = RequireSpec.parse(item)
+	if r == null:
 		return null
-
-	var parts = Array(repo_part.strip_edges().lstrip("/").rstrip("/").split("/"))
 	var dep = Dep.new()
-	dep.host = DEFAULT_HOST
-	if parts.size() >= 3 and "." in parts[0]:
-		dep.host = parts.pop_front()
-	if parts.size() == 3 and parts[2] in [KIND_SOURCE, KIND_RELEASE]:
-		dep.kind = parts[2]
-		parts.pop_back()
-	if parts.size() != 2 or parts[0] == "" or parts[1] == "":
-		return null
-	if asset != "" and dep.kind != KIND_RELEASE:
-		return null
-	dep.asset = asset
-
-	dep.owner = parts[0]
-	dep.repo = parts[1]
-	dep.tag = tag
-	dep.repo_url = "https://%s/%s/%s" % [dep.host, dep.owner, dep.repo]
-	dep.repo_id = repo_id_from_url(dep.repo_url)
+	dep.host = r.host
+	dep.owner = r.owner
+	dep.repo = r.repo
+	dep.tag = r.tag
+	dep.kind = r.kind
+	dep.asset = r.glob
+	dep.repo_url = r.url()
+	dep.repo_id = r.repo_id()
 	return dep
 
 
