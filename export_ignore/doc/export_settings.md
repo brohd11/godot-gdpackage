@@ -31,6 +31,7 @@ Requirement keys accept a spec or a list of specs. See [Releases](releases.md#bu
   - `recursive` - bool, defaults false. For a directory `from`, includes subdirectories, keeping their structure under `to`.
   - `ignore_deps` - bool, defaults false. Files are copied and their paths rewritten, but never scanned for dependencies or global classes. For optional integrations that name classes from plugins that may be absent: ship them under a `.gdignore` so they don't compile until loaded.
   - `custom_tree_message` - text appended to the file in the export tree view.
+  - Bundles: a bundled plugin's gdsh commands are never gathered, and gdsh only finds a top-level plugin's `cmd/`. For each one, map `from: res://addons/<x>/cmd/<x>/` → `to: cmd/<x>/` (`recursive: true`), and add `to: cmd/.gdignore`.
 - `external` - more external entries for this export only, added to the top-level list.
 - `ignore_dependencies` - do not export any dependencies for the files. All or nothing; use `external` to leave out particular packages. Also accepted under `options`.
 - `parser_overide_settings` - optional per-export override of `parser_settings`, same structure.
