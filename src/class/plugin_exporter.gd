@@ -10,7 +10,8 @@ const PackageDiscovery = preload("res://addons/_lib/gdpackage/export/src/export/
 const ReleaseExport = preload("res://addons/_lib/gdpackage/export/src/release/release_export.gd")
 const TestCI = preload("res://addons/_lib/gdpackage/export/src/release/test_ci.gd")
 # Loaded on use, like the GUI: dialogs need the plugin's hub, which the gdsh build leaves out.
-const PLUGIN_INIT_DIALOGS = "res://addons/gdpackage/src/class/plugin_init_dialogs.gd"
+const PLUGIN_INIT_DIALOGS = "res://addons/gdpackage/src/class/plugin_init_dialogs.gd" #! gdp-ignore
+const PLUGIN_SCRIPT = "res://addons/gdpackage/plugin.gd" #! gdp-ignore
 ## Old spelling of a pre/post script base; new scripts extend GDPackageExportScript.
 const ExportScript = preload("res://addons/_lib/gdpackage/export/src/export/export_script.gd")
 
@@ -54,7 +55,7 @@ static func gui_open(plugin_name:String):
 	if not FileAccess.file_exists(export_file_path):
 		printerr("File does not exist: %s" % export_file_path)
 		return
-	var plugin = load("res://addons/gdpackage/plugin.gd") # lazily: the GUI is only needed here
+	var plugin = load(PLUGIN_SCRIPT) # lazily: the GUI is only needed here
 	if plugin == null or not is_instance_valid(plugin.instance):
 		printerr("GDPackage instance not found. Make sure plugin is enabled.")
 		return
