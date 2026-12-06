@@ -9,7 +9,7 @@ const UtilsLocal = preload("res://addons/gdpackage/src/class/utils_local.gd")
 const UtilsRemote = preload("res://addons/gdpackage/src/class/utils_remote.gd")
 const ExportFileUtils = UtilsLocal.ExportFileUtils
 const KeysConfig = ExportFileUtils.KeysConfig
-const DepResolver = preload("res://addons/gdpackage/src/class/release/dep_resolver.gd")
+const DepResolver = preload("uid://dk5o25icemj48") #! resolve GDPackageInstall.DepResolver
 const ReleaseRunner = preload("res://addons/gdpackage/src/class/release/release_runner.gd")
 
 const NAME = "gdpackage"

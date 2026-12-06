@@ -4,7 +4,7 @@ extends EditorScript
 ## then git origin, and the merge into the released cfg's require.
 
 const ExternalDeps = preload("res://addons/gdpackage/src/class/export/external_deps.gd")
-const DepResolver = preload("res://addons/gdpackage/src/class/release/dep_resolver.gd")
+const DepResolver = preload("uid://dk5o25icemj48") #! resolve GDPackageInstall.DepResolver
 const Discovery = preload("res://addons/gdpackage/src/class/export/package_discovery.gd")
 const Runner = preload("res://addons/gdpackage/src/class/release/release_runner.gd")
 const ROOT = "user://pe_external_deps_tests"

@@ -4,7 +4,7 @@ extends EditorScript
 ## unresolved leaves, cycles, test_require behind the opt.
 
 const PackageGraph = preload("res://addons/gdpackage/src/class/package_graph.gd")
-const DepResolver = preload("res://addons/gdpackage/src/class/release/dep_resolver.gd")
+const DepResolver = preload("uid://dk5o25icemj48") #! resolve GDPackageInstall.DepResolver
 
 static var _failures:Array[String] = []
 static var _passed:int = 0

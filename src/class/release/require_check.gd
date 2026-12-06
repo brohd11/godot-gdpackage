@@ -5,10 +5,10 @@ extends RefCounted
 ## an unpushed tag or a /release without one matching asset fails here instead of in CI. The full
 ## graph also checks compatibility and warns about understated requirements.
 
-const DepResolver = preload("res://addons/gdpackage/src/class/release/dep_resolver.gd")
-const RepoCache = preload("res://addons/gdpackage/src/class/release/repo_cache.gd")
-const ReleaseCache = preload("res://addons/gdpackage/src/class/release/release_cache.gd")
-const PackageFetcher = preload("res://addons/gdpackage/src/class/release/package_fetcher.gd")
+const DepResolver = preload("uid://dk5o25icemj48") #! resolve GDPackageInstall.DepResolver
+const RepoCache = preload("uid://es5f4islxfai") #! resolve GDPackageInstall.RepoCache
+const ReleaseCache = preload("uid://pqkk0f5h0gt4") #! resolve GDPackageInstall.ReleaseCache
+const PackageFetcher = preload("uid://tfsb3c21xo6c") #! resolve GDPackageInstall.Fetcher
 
 
 ## {rows: [{spec, key, tag, ok, reason, note}], warnings, errors}. `key` is where the spec came from (build,

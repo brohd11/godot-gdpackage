@@ -4,7 +4,7 @@ extends RefCounted
 ## its staged package into its install path, the standalone exporter as toolchain, and a minimal
 ## project.godot. Keyed by lock hash and reused, so an unchanged lock keeps its .godot import cache.
 
-const DepResolver = preload("res://addons/gdpackage/src/class/release/dep_resolver.gd")
+const DepResolver = preload("uid://dk5o25icemj48") #! resolve GDPackageInstall.DepResolver
 const ReleaseRunner = preload("res://addons/gdpackage/src/class/release/release_runner.gd")
 const ExportIgnore = preload("uid://c4pt5djyuf8c") #! resolve GDPackageSpec.ExportIgnore
 const ExportPaths = preload("res://addons/gdpackage/src/class/export/export_paths.gd")

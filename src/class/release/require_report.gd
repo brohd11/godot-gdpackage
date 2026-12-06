@@ -14,7 +14,7 @@ const KeysData = ExportFileUtils.KeysData
 const DependencyTags = UtilsLocal.DependencyTags
 const DepScanner = UtilsRemote.DepScanner
 const DepEdge = DepScanner.DepEdge
-const DepResolver = preload("res://addons/gdpackage/src/class/release/dep_resolver.gd")
+const DepResolver = preload("uid://dk5o25icemj48") #! resolve GDPackageInstall.DepResolver
 const RequireUpdate = preload("res://addons/gdpackage/src/class/release/require_update.gd")
 const MinVersionStamp = preload("res://addons/gdpackage/src/class/min_version/min_version_stamp.gd")
 

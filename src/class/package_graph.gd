@@ -6,7 +6,7 @@ extends RefCounted
 ## apply_usage() then lays RequireReport's crawl over it: the files each package contributes, and
 ## drift between what is declared and what is used.
 
-const DepResolver = preload("res://addons/gdpackage/src/class/release/dep_resolver.gd")
+const DepResolver = preload("uid://dk5o25icemj48") #! resolve GDPackageInstall.DepResolver
 const RequireConsumers = preload("res://addons/gdpackage/src/class/release/require_consumers.gd")
 const ExternalDeps = preload("res://addons/gdpackage/src/class/export/external_deps.gd")
 

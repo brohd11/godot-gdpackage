@@ -24,6 +24,14 @@ gdpackage init license --mit my_plugin "Example Author" 2026
 
 See [Setup](setup.md) for the generated files.
 
+## Install packages
+
+```text
+gdpackage install [--require] [--no-manifest] [--force] <spec>
+```
+
+- `install` adds a package to this project from a require spec, placed where gdaddon would put it, and records it in `addon_manifest.yml` when the project has one. See [Installing packages](install.md).
+
 ## Preview and export
 
 ```text

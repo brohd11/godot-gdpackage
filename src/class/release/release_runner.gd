@@ -4,7 +4,7 @@ extends RefCounted
 ## in `--headless --editor` rather than `--script`, because both the export pipeline and exported
 ## plugins reach for EditorInterface; results come back as one sentinel line on stdout.
 
-const Layout = preload("uid://bqy3lc16g483r") #! resolve GDPackageSpec.Layout
+const Fs = preload("uid://dr3lypeef6hgc") #! resolve GDPackageInstall.Fs
 
 const RESULT_PREFIX = "PE_RELEASE_RESULT "
 const EXPORT_AUTORUN_DIR = "pe_release_autorun"
@@ -222,64 +222,6 @@ static func script_errors(output:String) -> Array[String]:
 	return out
 
 
-## `skip`: file or dir names left out at any depth, e.g. ".git".
-static func copy_dir(from_dir:String, to_dir:String, skip:Array = []) -> bool:
-	DirAccess.make_dir_recursive_absolute(to_dir)
-	var dir = DirAccess.open(from_dir)
-	if dir == null:
-		return false
-	dir.include_hidden = true
-	for f in dir.get_files():
-		if f in skip:
-			continue
-		if DirAccess.copy_absolute(from_dir.path_join(f), to_dir.path_join(f)) != OK:
-			return false
-	for d in dir.get_directories():
-		if d in skip:
-			continue
-		if not copy_dir(from_dir.path_join(d), to_dir.path_join(d), skip):
-			return false
-	return true
-
-
-## Extracts every entry of zip_path under dest_dir. Returns an error message, or "" on success.
-static func unzip(zip_path:String, dest_dir:String) -> String:
-	var reader = ZIPReader.new()
-	if reader.open(zip_path) != OK:
-		return "could not open archive " + zip_path
-	for entry in reader.get_files():
-		if Layout.is_junk(entry):
-			continue
-		if entry.simplify_path().begins_with(".."):
-			reader.close()
-			return "archive entry escapes its directory: " + entry
-		var target = dest_dir.path_join(entry)
-		if entry.ends_with("/"):
-			DirAccess.make_dir_recursive_absolute(target)
-			continue
-		DirAccess.make_dir_recursive_absolute(target.get_base_dir())
-		var file = FileAccess.open(target, FileAccess.WRITE)
-		if file == null:
-			reader.close()
-			return "could not write " + target
-		file.store_buffer(reader.read_file(entry))
-		file.close()
-	reader.close()
-	return ""
-
-
-static func remove_dir(path:String) -> void:
-	var dir = DirAccess.open(path)
-	if dir == null:
-		return
-	dir.include_hidden = true
-	for f in dir.get_files():
-		DirAccess.remove_absolute(path.path_join(f))
-	for d in dir.get_directories():
-		remove_dir(path.path_join(d))
-	DirAccess.remove_absolute(path)
-
-
 static func _write(path:String, text:String) -> bool:
 	var file = FileAccess.open(path, FileAccess.WRITE)
 	if file == null:
@@ -287,3 +229,16 @@ static func _write(path:String, text:String) -> bool:
 	file.store_string(text)
 	file.close()
 	return true
+
+
+## Moved to GDPackageInstall.Fs; kept so release code reads as before.
+static func copy_dir(from_dir:String, to_dir:String, skip:Array = []) -> bool:
+	return Fs.copy_dir(from_dir, to_dir, skip)
+
+
+static func unzip(zip_path:String, dest_dir:String) -> String:
+	return Fs.unzip(zip_path, dest_dir)
+
+
+static func remove_dir(path:String) -> void:
+	Fs.remove_dir(path)

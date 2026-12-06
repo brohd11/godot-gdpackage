@@ -5,7 +5,7 @@ extends RefCounted
 ## build/compile/test_require with @require expanded). Matched by repo_id, so any spelling of the
 ## repo - host, /release, clone:, a tag - finds the same consumers.
 
-const DepResolver = preload("res://addons/gdpackage/src/class/release/dep_resolver.gd")
+const DepResolver = preload("uid://dk5o25icemj48") #! resolve GDPackageInstall.DepResolver
 const RequireCheck = preload("res://addons/gdpackage/src/class/release/require_check.gd")
 const RequireUpdate = preload("res://addons/gdpackage/src/class/release/require_update.gd")
 const PackageDiscovery = preload("res://addons/gdpackage/src/class/export/package_discovery.gd")

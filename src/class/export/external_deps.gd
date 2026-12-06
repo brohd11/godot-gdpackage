@@ -6,7 +6,7 @@ extends RefCounted
 ## `{dir, url}` entry names both, for a vendored addon with no identity of its own. Specs also
 ## go into the released cfg's require, and DepResolver installs them for build and compile.
 
-const DepResolver = preload("res://addons/gdpackage/src/class/release/dep_resolver.gd")
+const DepResolver = preload("uid://dk5o25icemj48") #! resolve GDPackageInstall.DepResolver
 const PackageDiscovery = preload("res://addons/gdpackage/src/class/export/package_discovery.gd")
 const PackageCfg = preload("uid://ddo8w07hts45v") #! resolve GDPackageSpec.Cfg
 const ReleaseRunner = preload("res://addons/gdpackage/src/class/release/release_runner.gd")
