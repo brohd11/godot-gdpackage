@@ -1,6 +1,6 @@
 
-# Params stay untyped: a release's commands extend the host's CommandBase, not this bundled one.
-const CommandBase = GDSh.CommandBase
+# Params stay untyped: a release's commands extend the host's CommandBase. Its classes come from
+# `cmd` too, so neither build bundles the gdsh lib.
 
 const PluginExporter = preload("res://addons/gdpackage/src/class/plugin_exporter.gd")
 const Reporter = preload("res://addons/_lib/gdpackage/export/src/export/reporter.gd")
@@ -34,7 +34,7 @@ static func plugin_name_completion(cmd, ctx,target_addons:=TargetAddons.VALID, t
 static func dir_completion(cmd, ctx, dirs:Dictionary, target_position:int=0):
 	if not _completing_target(cmd, ctx, target_position):
 		return {}
-	var options = CommandBase.Options.new()
+	var options = cmd.Options.new()
 	for d in dirs.keys():
 		options.add_option(d)
 	return options.get_options()

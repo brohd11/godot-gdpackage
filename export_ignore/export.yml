@@ -7,6 +7,29 @@ exports:
     source: "res://addons/gdpackage/"
     other_transfers:
       - to: cmd/.gdignore
+  # Command-only build for `gdsh package install gdpackage`; the index asset needs a fixed name.
+  # source is a stub dir so cmd/ arrives by transfer and the libs it uses are gathered as dependencies.
+  -
+    source: "res://addons/gdpackage/export_ignore/gdsh"
+    export_name: "gdpackage-gdsh"
+    export_folder: "addons/gdpackage"
+    # Ships plugin.cfg for gdsh-pkg but no plugin script, so there is nothing to enable.
+    verify_boot: false
+    # A command root sits outside res://addons, so every reference has to be relative.
+    parser_overide_settings:
+      use_relative_paths: true
+    other_transfers:
+      - to: cmd/.gdignore
+      -
+        from: res://addons/gdpackage/plugin.cfg
+        to: plugin.cfg
+      -
+        from: res://addons/gdpackage/LICENSE
+        to: LICENSE
+      -
+        from: res://addons/gdpackage/cmd/
+        to: cmd/
+        recursive: true
 options:
   include_import: true
   include_uid: true

@@ -113,10 +113,22 @@ godot --headless --path /path/to/project --script res://addons/gdpackage/ci/rele
 ```
 
 - These forward to the export lib's entry points. With only the export lib installed, use `res://addons/_lib/gdpackage/export/ci/` instead.
-
 - The target is a project-relative path, a `res://` path, or an absolute path inside the project. Unlike console targets, project-relative paths include `addons/`.
 - Optional flags follow: `--tree <checkout>`, `--refresh`, `--local`. `--tree` points at a source checkout that lives somewhere other than the install path.
 - Exit codes: `0` success, `1` failure, `2` invalid arguments.
 - The test entry prints a `PE_TEST_OUTPUT` JSON report. The release entry prints the exported zip paths as `PE_RELEASE_OUTPUT` JSON.
+
+## As a gdsh package
+
+The commands also ship without the plugin, as a gdsh package (the `gdpackage-gdsh.zip` release asset):
+
+```sh
+gdsh package install gdpackage
+gdsh gdpackage export --release addons/my_plugin
+```
+
+- gdsh runs commands in a headless Godot, not the editor. `install`, `require`, `ci`, `export --release`, `init` and `min_version` work there. `export --release` starts its own editor process.
+- `open gui`, a plain `export` and the `new_plugin` dialogs need the plugin in the editor.
+- Install one or the other: the package's `gdpackage` command replaces the plugin's.
 
 GDPackage's own suite runner is under [Testing](testing.md#gdpackage-development-checks).
