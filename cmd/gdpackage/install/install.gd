@@ -6,7 +6,8 @@ const _HELP = \
 "Install a package into this project from a require spec, placed where gdaddon would place it.
 Records the install in the project's addon_manifest.yml when there is one, so gdaddon can update it.
   <spec>         [host/]owner/repo[/release][@tag[:glob]]; no tag (or @latest) takes the newest
-                 stable release, else the newest stable tag
+                 stable release, else the newest stable tag. owner/repo/clone[@branch] installs a
+                 git checkout, updated with git afterwards
   --require      also install the requirements its cfg declares, resolved as a build resolves them;
                  a newer copy already in the project is kept
   --no-manifest  don't record the install in addon_manifest.yml

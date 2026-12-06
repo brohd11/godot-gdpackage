@@ -8,12 +8,12 @@ gdpackage install [--require] [--no-manifest] [--force] <spec>
 
 ## The spec
 
-`<spec>` is a require spec, as in a cfg's `require=` list: `[host/]owner/repo[/release][@tag[:glob]]`. See [Releases](releases.md#build-requirements).
+`<spec>` is a require spec, as in a cfg's `require=` list: `[host/]owner/repo[/release|/clone][@tag[:glob]]`. See [Releases](releases.md#build-requirements).
 
 - `owner/repo@v1.2.0` installs that tag's source.
 - `owner/repo/release@v1.2.0` installs the release's uploaded zip. When a release ships several, `:<glob>` picks one. A command-only `*-gdsh.zip` is never picked without a glob.
 - With no tag, or `@latest`, the newest stable release is used. A repo without releases falls back to its newest stable git tag; `/release` then fails. Prerelease tags (`-beta`, `-rc.1`) are skipped. `-stable`, `-release`, `-final` and `-ga` count as stable.
-- `/clone` (a live checkout) is gdaddon's: use `gdaddon install owner/repo/clone` or git.
+- `owner/repo/clone@branch` installs a git checkout of that branch (the default branch without `@branch`), `.git` kept. See [Clones](#clones). Only an install can ask for one, never a cfg's `require=`.
 
 ## Where it goes
 
@@ -22,6 +22,12 @@ The package's own cfg decides: a cfg with `path=` installs there. A zip holding 
 A folder with no cfg (an icon pack, for example) gets a small `package.cfg` recording its version and source, as gdaddon does.
 
 Installing a version that is already there does nothing; `--force` reinstalls it. A different version replaces the folder.
+
+## Clones
+
+A clone installs at the manifest's pinned `path`, else its cfg's `path=`, else `addons/<repo>`. You update it with git afterwards: installing again leaves an existing checkout alone, even with `--force`. A plain folder at that path (an earlier package install) is replaced.
+
+In the manifest it is recorded as gdaddon records one: `kind: clone`, `url` the repo's `.git` url, and the checked-out branch as `tag`.
 
 ## Requirements
 
