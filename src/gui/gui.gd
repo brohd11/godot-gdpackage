@@ -28,7 +28,7 @@ const Docs = preload("uid://01wqb0kamr3o") #! resolve GDPackageSpec.Docs
 #const UEditorTheme = UtilsRemote.UEditorTheme
 #const Filter = UtilsRemote.UString.Filter
 
-const UtilsLocal = preload("res://addons/gdpackage/src/class/utils_local.gd")
+const UtilsLocal = preload("res://addons/_lib/gdpackage/export/src/utils_local.gd")
 const PluginExporterStatic = UtilsLocal.PluginExporterStatic
 const ExportData = UtilsLocal.ExportData
 const Export = ExportData.Export

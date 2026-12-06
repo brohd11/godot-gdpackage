@@ -6,7 +6,7 @@ extends EditorScript
 ##
 ##     load("res://addons/gdpackage/export_ignore/test/reporter_test.gd").run_tests()
 
-const Reporter = preload("res://addons/gdpackage/src/class/utils_local.gd").Reporter
+const Reporter = preload("res://addons/_lib/gdpackage/export/src/utils_local.gd").Reporter
 const Level = Reporter.Level
 const PECommandUtils = preload("res://addons/gdpackage/src/class/command_utils.gd")
 

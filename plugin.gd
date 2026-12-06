@@ -4,7 +4,7 @@ extends EditorPlugin
 const PLUGIN_EXPORTED = false
 
 const GUI = preload("res://addons/gdpackage/src/gui/gui.gd")
-const DependencyTags = preload("res://addons/gdpackage/src/class/export/dependency_tags.gd")
+const DependencyTags = preload("res://addons/_lib/gdpackage/export/src/export/dependency_tags.gd")
 const SHOW_TOOL_MENU_ITEM = &"plugin/gdpackage/show_tool_menu_item"
 
 const DocViewer = preload("uid://bp8qk7hu5ohs7") #! resolve GDPackageUser.DocViewer

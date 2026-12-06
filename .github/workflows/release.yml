@@ -1,5 +1,6 @@
-# Builds and publishes gdpackage on version tags with its own reusable workflow: the tag's
-# source builds itself, the latest release only resolves and verifies. The tag must match version=.
+# Builds and publishes gdpackage on version tags with its own reusable workflow: it builds with
+# the export lib version it pins; the lib's latest release only resolves and verifies. The tag
+# must match version=.
 # A manual run (Actions tab) builds the tag matching version= without publishing it.
 name: release
 on:

@@ -12,7 +12,7 @@ gdpackage export --release --local my_plugin
 
 1. **Resolve.** The package's `version=` must have a matching tag (`1.2.0` or `v1.2.0`) on its `origin` remote. Requirements are read from the export config at that tag, then from each dependency at its tag, and so on. See [Version selection](#version-selection).
 2. **Fetch.** Repos are mirrored under the OS cache dir (`gdpackage/repos`). A mirrored tag is never re-fetched. `--refresh` checks every cached tag against its remote and fails if one was moved.
-3. **Workspace.** Each dependency's addon folder, at its tag, is copied into its [install path](#where-a-dependency-installs). A released GDPackage (the [toolchain](#toolchain-and-lock-file)) runs the export headless there. Workspaces are reused while the resolved tags and the toolchain stay the same.
+3. **Workspace.** Each dependency's addon folder, at its tag, is copied into its [install path](#where-a-dependency-installs). A released export lib (the [toolchain](#toolchain-and-lock-file)) runs the export headless there. Workspaces are reused while the resolved tags and the toolchain stay the same.
 4. **Verify.** Every exported variant is installed into an empty project with its `compile_require` deps (and whatever those need), and every script and resource is loaded. Any parse, compile or load error moves the output to `<plugin_folder>-unverified`.
 5. **Boot.** A variant that passes and has a `plugin.cfg` is reopened, enabled the way a user enables it (so `_enable_plugin` runs, and a collection turns on its sub-plugins), left running for `verify_boot_seconds` (default 3), then disabled. Any `ERROR` or `SCRIPT ERROR` the bare editor didn't print before shutdown also moves the output to `-unverified`. Leak reports at exit don't count. This catches path strings that were never rewritten, files left out of the export, and init that fails at runtime. `HOME`/`USERPROFILE` point into the verify project, so writes to `~` stay out of your home and the plugin starts as on a fresh install. Turn it off with `verify_boot: false`.
 
@@ -109,13 +109,13 @@ A package is the nearest folder with a `plugin.cfg` or `package.cfg`, so every f
 
 ## Toolchain and lock file
 
-The export is run by a *released* GDPackage rather than the one in this project, so the exporter's own libraries can't clash with the pinned ones.
+The export is run by a *released* export lib ([godot-gdpackage-export](https://github.com/brohd11/godot-gdpackage-export), the exporter without GDPackage's editor UI) rather than the one in this project. It installs at `addons/_lib/gdpackage/export` in the workspace and bundles its own libraries under its `vendor/`, so they can't clash with the pinned ones.
 
-- The version is `options.toolchain` in the export config, or this project's GDPackage version when unset.
-- It is the GitHub release zip (`gdpackage-<version>.zip` on tag `v<version>`), downloaded once into the cache's `toolchains` folder and reused. `--refresh` downloads it again. `--local` doesn't change the toolchain.
+- The version is `options.toolchain` in the export config, else the version of the export lib checked out in this project, else its latest release.
+- It is the GitHub release zip (`gdpackage-export-<version>.zip` on tag `v<version>`), downloaded once into the cache's `toolchains` folder and reused. `--refresh` downloads it again. `--local` doesn't change the toolchain.
 - If the dev version is ahead of the latest release, pin `toolchain` to a released version.
 - If the toolchain's export scripts don't compile, the release export fails before verification.
-- GDPackage's own release is the exception: its tagged source is the toolchain inside the build workspace, and its test workspace runs the checked-out source.
+- A package whose lock includes the export lib (GDPackage itself, the lib's own release, anything requiring it) builds with that pinned copy instead, and nothing is downloaded. Its test workspace does the same; the lib's own tests run its checked-out source.
 
 The export carries `.export_lock.json`: repo, tag, commit and path per dependency, plus the toolchain. Entries marked `verify` are the ones the compile check installed.
 
@@ -132,7 +132,7 @@ gdpackage ci release_workflow my_plugin
 - A manual dispatch builds the matching tag without publishing, as does `publish: false`.
 - Build zips are also uploaded as workflow artifacts. Failures upload export diagnostics.
 - `godot-version` is set to the running editor's Godot build.
-- The reusable workflow uses a released GDPackage toolchain; set `toolchain-version` to pin it.
+- The reusable workflow uses a released export lib as toolchain; set `exporter-version` to pin it. `toolchain-version` still selects a GDPackage release (0.11-0.13) as toolchain instead, for older pins.
 - `install-path` and `package-dir` override layout detection.
 
 See [Commands](commands.md#headless-entry-points) for the headless release entry point and [Testing](testing.md#github-actions) for the test workflow.

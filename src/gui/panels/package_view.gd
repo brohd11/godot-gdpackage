@@ -6,9 +6,9 @@ extends VBoxContainer
 const UtilsRemote = preload("res://addons/gdpackage/src/class/utils_remote.gd")
 const UControl = UtilsRemote.UControl
 const Options = UtilsRemote.Options
-const PackageGraph = preload("res://addons/gdpackage/src/class/package_graph.gd")
+const PackageGraph = preload("res://addons/_lib/gdpackage/export/src/package_graph.gd")
 const PackageGraphView = preload("res://addons/gdpackage/src/gui/panels/package_graph_view.gd")
-const RequireReport = preload("res://addons/gdpackage/src/class/release/require_report.gd")
+const RequireReport = preload("res://addons/_lib/gdpackage/export/src/release/require_report.gd")
 const GraphToolbar = preload("res://addons/gdpackage/src/gui/panels/graph_toolbar.gd")
 
 var package_graph:PackageGraphView

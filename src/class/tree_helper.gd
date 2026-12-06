@@ -1,4 +1,4 @@
-extends GDPackage.UtilsRemote.TreeHelperBase
+extends "res://addons/_lib/util_r/src/node/tree/file_tree_helper_base.gd"
 
 const UtilsRemote = preload("res://addons/gdpackage/src/class/utils_remote.gd")
 

@@ -1,9 +1,5 @@
 export_root: "res://addons/gdpackage/export_ignore/exports/"
 build_require: @require
-# The fixture plugin export_fixture_test exports five ways; test-only, so it never ships.
-test_require:
-  - "@require"
-  - "brohd11/godot-plugin-exporter-test-plugin@v0.3.2"
 exports:
   -
     export_name: "gdpackage{{version=gdpackage}}"
@@ -19,7 +15,8 @@ options:
     use_relative_paths: false
     parse_cs: {}
     parse_gd:
-      class_rename_ignore: []
+      # The bundled export lib's pre/post script base keeps its global name.
+      class_rename_ignore: ["GDPackageExportScript"]
     parse_tscn: {}
     parse_tres: {}
 plugin_folder: "GDPackage/GDPackage{{version=gdpackage}}"

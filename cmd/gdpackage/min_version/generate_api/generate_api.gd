@@ -6,7 +6,7 @@ extends "res://addons/_lib/gdsh/src/core/command_base.gd" #! gdp-ignore
 ## Godot release is just: drop its extension_api_<major><minor>.json in that dir
 ## and re-run this command — no code changes.
 
-const ExtractApi = preload("res://addons/gdpackage/src/class/min_version/extract_api.gd")
+const ExtractApi = preload("res://addons/_lib/gdpackage/export/src/min_version/extract_api.gd")
 
 const _HELP = \
 "Rebuild the min_version API index from the extension_api dumps in

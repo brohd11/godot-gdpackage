@@ -1,12 +1,15 @@
 class_name GDPackage
+## The editor-side API over the export lib. Nothing here reaches the GUI at load time, so commands
+## that go through it stay usable without the plugin enabled.
 
-const Plugin = preload("res://addons/gdpackage/plugin.gd")
-const UtilsRemote = preload("res://addons/gdpackage/src/class/utils_remote.gd")
-const UtilsLocal = preload("res://addons/gdpackage/src/class/utils_local.gd")
+const UtilsRemote = preload("res://addons/_lib/gdpackage/export/src/utils_remote.gd")
+const UtilsLocal = preload("res://addons/_lib/gdpackage/export/src/utils_local.gd")
 const PluginExporterStatic = UtilsLocal.PluginExporterStatic
 const PluginInit = UtilsLocal.PluginInit
-const PackageDiscovery = preload("res://addons/gdpackage/src/class/export/package_discovery.gd")
-const ExportScript = preload("res://addons/gdpackage/src/class/export/export_script.gd")
+const PackageDiscovery = preload("res://addons/_lib/gdpackage/export/src/export/package_discovery.gd")
+const PluginInitDialogs = preload("res://addons/gdpackage/src/class/plugin_init_dialogs.gd")
+## Old spelling of a pre/post script base; new scripts extend GDPackageExportScript.
+const ExportScript = preload("res://addons/_lib/gdpackage/export/src/export/export_script.gd")
 
 enum TargetAddons {
 	ALL,
@@ -22,16 +25,16 @@ static func export(plugin_name:String, reporter = null):
 ## checked. `refresh` re-checks cached tags against their remotes; `local` fetches from this
 ## project's checkouts instead, so tags needn't be pushed.
 static func export_release(plugin_name:String, refresh:=false, local:=false, reporter = null, local_toolchain:=false) -> bool:
-	return load("res://addons/gdpackage/src/class/release/release_export.gd").export_release(plugin_name, refresh, local, reporter, "", local_toolchain)
+	return load("res://addons/_lib/gdpackage/export/src/release/release_export.gd").export_release(plugin_name, refresh, local, reporter, "", local_toolchain)
 
 static func new_plugin(plugin_name:String):
-	PluginExporterStatic.new_plugin(plugin_name)
+	PluginInitDialogs.new_plugin(plugin_name)
 
 static func plugin_init(plugin_name:String):
-	PluginInit.plugin_init(plugin_name)
+	PluginInitDialogs.plugin_init(plugin_name)
 
 static func package_init(target:String, cfg_name:String = "package.cfg"):
-	PluginInit.package_init(target, cfg_name)
+	PluginInitDialogs.package_init(target, cfg_name)
 
 static func add_release_workflow(target:String, allow_project_root:bool = false) -> String:
 	return PluginInit.add_release_workflow(target, allow_project_root)
@@ -41,18 +44,19 @@ static func add_test_workflow(target:String, allow_project_root:bool = false) ->
 
 ## Test CI locally: the package's suites against its requires at their tags, in a workspace.
 static func test_package(target:String, refresh:bool = false, local:bool = false, reporter = null, local_toolchain:bool = false) -> bool:
-	return load("res://addons/gdpackage/src/class/release/test_ci.gd").test_package(target, refresh, local, "", reporter, local_toolchain)
+	return load("res://addons/_lib/gdpackage/export/src/release/test_ci.gd").test_package(target, refresh, local, "", reporter, local_toolchain)
 
 static func gui_open(plugin_name:String):
 	var export_file_path = UtilsLocal.ExportFileUtils.get_export_config_path(plugin_name)
 	if not FileAccess.file_exists(export_file_path):
 		printerr("File does not exist: %s" % export_file_path)
 		return
-	if not is_instance_valid(Plugin.instance):
+	var plugin = load("res://addons/gdpackage/plugin.gd") # lazily: the GUI is only needed here
+	if plugin == null or not is_instance_valid(plugin.instance):
 		printerr("GDPackage instance not found. Make sure plugin is enabled.")
 		return
 	
-	var dock_manager = Plugin.instance.new_gui_instance()
+	var dock_manager = plugin.instance.new_gui_instance()
 	var gui_instance = dock_manager.get_plugin_control()
 	
 	var read_file = true

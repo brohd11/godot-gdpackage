@@ -1,6 +1,6 @@
 extends ScrollContainer
 
-const UtilsLocal = preload("res://addons/gdpackage/src/class/utils_local.gd")
+const UtilsLocal = preload("res://addons/_lib/gdpackage/export/src/utils_local.gd")
 const PluginExporterStatic = UtilsLocal.PluginExporterStatic
 const ExportData = UtilsLocal.ExportData
 const Export = ExportData.Export

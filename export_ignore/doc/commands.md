@@ -101,16 +101,18 @@ Scans exported files for version-gated syntax and API usage, and reports the min
 - `--min=VER` only shows findings introduced above that version. The scan and the reported minimum are unchanged. The console variable `$GDPACKAGE_MIN_VERSION` sets a persistent filter; the flag takes precedence.
 - `--full` is reserved for a deeper scan and currently runs the standard one.
 
-`gdpackage min_version generate_api` rebuilds the API index from the extension API dumps in GDPackage's export-ignore folder (maintainer use).
+`gdpackage min_version generate_api` rebuilds the API index from the extension API dumps in the export lib's `_export_ignore/extension_api/` (maintainer use).
 
 ## Headless entry points
 
 From a system shell, with GDPackage installed in the project:
 
 ```sh
-godot --headless --path /path/to/project --script res://addons/gdpackage/src/class/release/test_cli.gd -- addons/my_plugin
-godot --headless --path /path/to/project --script res://addons/gdpackage/src/class/release/release_cli.gd -- addons/my_plugin
+godot --headless --path /path/to/project --script res://addons/gdpackage/ci/test_cli.gd -- addons/my_plugin
+godot --headless --path /path/to/project --script res://addons/gdpackage/ci/release_cli.gd -- addons/my_plugin
 ```
+
+- These forward to the export lib's entry points. With only the export lib installed, use `res://addons/_lib/gdpackage/export/ci/` instead.
 
 - The target is a project-relative path, a `res://` path, or an absolute path inside the project. Unlike console targets, project-relative paths include `addons/`.
 - Optional flags follow: `--tree <checkout>`, `--refresh`, `--local`. `--tree` points at a source checkout that lives somewhere other than the install path.

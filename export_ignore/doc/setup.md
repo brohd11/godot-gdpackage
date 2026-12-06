@@ -26,7 +26,7 @@ The export-ignore folder is never exported, regardless of the exclusion list. `e
 
 Pre/post export hooks are optional:
 
-- Create a script extending `GDPackage.ExportScript` and implement `pre_export()` and/or `post_export()`.
+- Create a script extending `GDPackageExportScript` and implement `pre_export()` and/or `post_export()`. The class is global, so the hook also runs in release builds. `GDPackage.ExportScript` is an older alias that only works in the editor.
 - Set `pre_script` and `post_script` to its path in the config.
 - Override `_configure(export_data)` to read more export data. Call `super._configure(export_data)` to keep the base `export_path` setup.
 

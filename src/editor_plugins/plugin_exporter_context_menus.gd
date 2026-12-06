@@ -7,7 +7,7 @@ const Params = PopupWrapper.ContextPlugin.ItemParams
 const UtilsRemote = preload("res://addons/gdpackage/src/class/utils_remote.gd")
 const UFile = UtilsRemote.UFile
 
-const DependencyTags = preload("res://addons/gdpackage/src/class/export/dependency_tags.gd")
+const DependencyTags = preload("res://addons/_lib/gdpackage/export/src/export/dependency_tags.gd")
 const DEPENDENCY_TAGS = ["#! " + DependencyTags.TAG, "#! " + DependencyTags.IGNORE]
 
 const DEPENDENCY = "GDPackage/Dependency"

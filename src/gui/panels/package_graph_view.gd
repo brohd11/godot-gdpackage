@@ -8,7 +8,7 @@ const UtilsRemote = preload("res://addons/gdpackage/src/class/utils_remote.gd")
 const DepGraphUI = UtilsRemote.DepGraphUI
 const KindStyle = DepGraphUI.KindStyle
 const ClickCallback = UtilsRemote.ClickCallback
-const PackageGraph = preload("res://addons/gdpackage/src/class/package_graph.gd")
+const PackageGraph = preload("res://addons/_lib/gdpackage/export/src/package_graph.gd")
 
 const ROOT_COLOR = Color("6aa9e3")
 const EDGE_COLOR = Color("c8ccd0")

@@ -1,7 +1,8 @@
 # Reusable release build for a GDPackage package (callers come from add_release_workflow).
-# Builds the package from pinned tags with a released gdpackage as toolchain, compile-checks
-# the output on its own, then attaches the zips to the tag's GitHub release. gdpackage itself
-# builds with its tag's own source; the released one only resolves and verifies. The package can be
+# Builds the package from pinned tags with a released export lib (godot-gdpackage-export) as
+# toolchain, compile-checks the output on its own, then attaches the zips to the tag's GitHub
+# release. A package that pins the export lib (gdpackage, the lib itself) builds with that pinned
+# copy; the released one only resolves and verifies. The package can be
 # the repo or a folder anywhere in it (a whole-project repo); in the latter case only that folder is
 # built, so a project-root LICENSE doesn't reach it - keep one in the package.
 name: package-release
@@ -13,8 +14,12 @@ on:
         description: Godot to build and verify on - a godot-builds release name (4.6.3-stable, 4.8-beta1); a bare 4.7 means 4.7-stable.
         type: string
         default: "4.6.3-stable"
+      exporter-version:
+        description: godot-gdpackage-export release to build with (the toolchain); empty means its latest release.
+        type: string
+        default: ""
       toolchain-version:
-        description: gdpackage release to build with; empty means its latest release.
+        description: "Legacy: a gdpackage release (0.11-0.13) to use as toolchain instead of the export lib."
         type: string
         default: ""
       install-path:
@@ -60,6 +65,7 @@ jobs:
         with:
           token: ${{ secrets.deps-token || github.token }}
           godot-version: ${{ inputs.godot-version }}
+          exporter-version: ${{ inputs.exporter-version }}
           toolchain-version: ${{ inputs.toolchain-version }}
           install-path: ${{ inputs.install-path }}
           package-dir: ${{ inputs.package-dir }}
@@ -75,11 +81,11 @@ jobs:
           MOVED: ${{ steps.pkg.outputs.moved }}
         run: |
           set -euo pipefail
-          # Only when the checkout couldn't join $WS (self, or a whole-project repo): a pinned older
-          # toolchain's release_cli rejects --tree.
+          # Only when the checkout couldn't join $WS (the export lib itself, or a whole-project
+          # repo): a pinned older toolchain's release_cli rejects --tree.
           tree=()
           [ "$MOVED" = "true" ] || tree=(--tree "$PKG_DIR")
-          godot --headless --path "$WS" --script "res://$TOOLCHAIN_DIR/src/class/release/release_cli.gd" -- "$PKG_PATH" "${tree[@]}" \
+          godot --headless --path "$WS" --script "res://$TOOLCHAIN_CLI/release_cli.gd" -- "$PKG_PATH" "${tree[@]}" \
             2>&1 | tee "$RUNNER_TEMP/export.log"
           echo "zips=$(sed -n 's/^PE_RELEASE_OUTPUT //p' "$RUNNER_TEMP/export.log" | tail -1)" >> "$GITHUB_OUTPUT"
 

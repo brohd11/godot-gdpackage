@@ -84,7 +84,7 @@ gdpackage ci test_workflow my_plugin
 - Writes `.github/workflows/test.yml` at the package repository root, running on branch pushes, pull requests, and manual dispatch. An existing file is not overwritten.
 - For a package below its repository root, pass `--allow-project-root`. `package-dir` is set so only that package is tested.
 - `godot-versions` is set to the running editor's Godot build. Edit it to a JSON array of builds for a matrix.
-- The reusable workflow follows its selected Git ref, but downloads a released GDPackage toolchain. Pin `toolchain-version` when adopting new runner features.
+- The reusable workflow follows its selected Git ref, but downloads a released export lib as toolchain. Pin `exporter-version` when adopting new runner features.
 - `install-path` and `package-dir` override package layout detection.
 - For dependencies in private repositories, pass a `deps-token` secret. See [Private dependencies](releases.md#private-dependencies).
 

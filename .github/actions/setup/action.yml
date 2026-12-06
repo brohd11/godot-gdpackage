@@ -1,15 +1,19 @@
 # Shared setup for GDPackage's reusable workflows: reads the package cfg checked out at pkg/,
-# installs Godot, restores the caches, and assembles a project in $WS around a released
-# gdpackage. Callers check out to pkg/ (persist-credentials: false) and set WS and GH_TOKEN on the job.
+# installs Godot, restores the caches, and assembles a project in $WS around the toolchain: a
+# released godot-gdpackage-export (the export lib). Callers check out to pkg/
+# (persist-credentials: false) and set WS and GH_TOKEN on the job.
 name: gdpackage-setup
-description: Godot + a released gdpackage in $WS, for a package checked out at pkg/.
+description: Godot + a released export lib in $WS, for a package checked out at pkg/.
 
 inputs:
   godot-version:
     description: A godot-builds release name (4.6.3-stable, 4.8-beta1); a bare 4.7 means 4.7-stable.
     required: true
+  exporter-version:
+    description: godot-gdpackage-export release to use as toolchain; empty means its latest release.
+    default: ""
   toolchain-version:
-    description: gdpackage release to use; empty means its latest release.
+    description: "Legacy: a gdpackage release (0.11-0.13) to use as toolchain instead of the export lib."
     default: ""
   install-path:
     description: Where the package installs; empty reads path= from its cfg, then export_folder from its export config.
@@ -37,7 +41,7 @@ outputs:
     description: The normalised godot-builds name.
     value: ${{ steps.pkg.outputs.godot }}
   self:
-    description: "true when the package is gdpackage itself: with release, pkg/ stays put and release_cli takes it as --tree."
+    description: "true when the package installs where the toolchain does: with release, pkg/ stays put and release_cli takes it as --tree."
     value: ${{ steps.pkg.outputs.self }}
   dir:
     description: The package's checkout, absolute - pkg/ or the folder inside it holding the package cfg.
@@ -55,6 +59,7 @@ runs:
       env:
         INSTALL_PATH: ${{ inputs.install-path }}
         PACKAGE_DIR: ${{ inputs.package-dir }}
+        LEGACY_TOOLCHAIN: ${{ inputs.toolchain-version }}
         RELEASE: ${{ inputs.release }}
         PUBLISH: ${{ inputs.publish }}
         GODOT_VERSION: ${{ inputs.godot-version }}
@@ -165,9 +170,11 @@ runs:
           ""|*"{{"*) echo "::error::can't tell where the package installs: set path= in $cfg or pass install-path"; exit 1 ;;
         esac
         path="${path%/}"
-        # gdpackage installs where the toolchain lives, so its checkout can't join $WS.
+        # The toolchain's own package can't join $WS: the downloaded toolchain sits at its path.
+        toolchain_path=addons/_lib/gdpackage/export
+        [ -z "$LEGACY_TOOLCHAIN" ] || toolchain_path=addons/gdpackage
         self=false
-        [ "$path" = "addons/gdpackage" ] && self=true
+        [ "$path" = "$toolchain_path" ] && self=true
         # Only a package that is the whole repo can join $WS with its .git; anything else stays put.
         moved=false
         if [ "$RELEASE" = "true" ] && [ "$self" = "false" ] && [ -z "$dir" ]; then moved=true; fi
@@ -253,39 +260,59 @@ runs:
     - name: Assemble project
       shell: bash
       env:
-        TOOLCHAIN_REPO: brohd11/godot-gdpackage
-        TOOLCHAIN_VERSION: ${{ inputs.toolchain-version }}
+        EXPORTER_VERSION: ${{ inputs.exporter-version }}
+        LEGACY_VERSION: ${{ inputs.toolchain-version }}
         GODOT_VERSION: ${{ steps.pkg.outputs.godot }}
         PKG_PATH: ${{ steps.pkg.outputs.path }}
         MOVED: ${{ steps.pkg.outputs.moved }}
       run: |
         set -euo pipefail
-        v="$TOOLCHAIN_VERSION"
-        [ -n "$v" ] || v=$(gh release view -R "$TOOLCHAIN_REPO" --json tagName -q .tagName)
-        v="${v#v}"
-        # Releases before 0.11.0 were package_exporter: asset package-exporter-<v>.zip, installed at
-        # addons/package_exporter. Accepting both lets the last of them build the first gdpackage.
-        zip=""
-        for asset in "gdpackage-$v.zip" "package-exporter-$v.zip"; do
-          for tag in "v$v" "$v"; do
-            if gh release download "$tag" -R "$TOOLCHAIN_REPO" -p "$asset" -D "$RUNNER_TEMP" 2>/dev/null; then
-              zip="$RUNNER_TEMP/$asset"; break 2
+        # Fetches asset $2 of tag v$3 or $3 from repo $1 into $RUNNER_TEMP; prints its path, or nothing.
+        fetch() {
+          local tag
+          for tag in "v$3" "$3"; do
+            if gh release download "$tag" -R "$1" -p "$2" -D "$RUNNER_TEMP" --clobber 2>/dev/null; then
+              echo "$RUNNER_TEMP/$2"; return 0
             fi
           done
-        done
-        [ -n "$zip" ] || { echo "::error::no gdpackage-$v.zip or package-exporter-$v.zip on release $v of $TOOLCHAIN_REPO"; exit 1; }
+        }
+        zip=""
+        if [ -n "$LEGACY_VERSION" ]; then
+          # A gdpackage plugin release as toolchain. Releases before 0.11.0 were package_exporter:
+          # asset package-exporter-<v>.zip, installed at addons/package_exporter.
+          repo=brohd11/godot-gdpackage
+          v="${LEGACY_VERSION#v}"
+          zip=$(fetch "$repo" "gdpackage-$v.zip" "$v")
+          [ -n "$zip" ] || zip=$(fetch "$repo" "package-exporter-$v.zip" "$v")
+          cli_dir=src/class/release
+        else
+          repo=brohd11/godot-gdpackage-export
+          v="$EXPORTER_VERSION"
+          [ -n "$v" ] || v=$(gh release view -R "$repo" --json tagName -q .tagName)
+          v="${v#v}"
+          zip=$(fetch "$repo" "gdpackage-export-$v.zip" "$v")
+          cli_dir=ci
+        fi
+        [ -n "$zip" ] || { echo "::error::no toolchain zip on release $v of $repo"; exit 1; }
         echo "toolchain $(basename "$zip")"
 
         # The toolchain zip carries its install layout.
         mkdir -p "$WS"
         unzip -q "$zip" -d "$WS"
-        toolchain_dir=addons/gdpackage
-        [ -d "$WS/$toolchain_dir" ] || toolchain_dir=addons/package_exporter
+        if [ -n "$LEGACY_VERSION" ]; then
+          toolchain_dir=addons/gdpackage
+          [ -d "$WS/$toolchain_dir" ] || toolchain_dir=addons/package_exporter
+          cache_name=$(basename "$toolchain_dir")
+          cache_dir="$cache_name/toolchains/$cache_name-$v"
+        else
+          toolchain_dir=addons/_lib/gdpackage/export
+          cache_dir="gdpackage/toolchains/gdpackage-export-$v"
+        fi
         echo "TOOLCHAIN_DIR=$toolchain_dir" >> "$GITHUB_ENV"
+        echo "TOOLCHAIN_CLI=$toolchain_dir/$cli_dir" >> "$GITHUB_ENV"
         # The release CLI resolves this same version again. Seed its cache from the API download
         # so that lookup does not depend on a second download through the browser asset URL.
-        toolchain_name=$(basename "$toolchain_dir")
-        toolchain_cache="${XDG_CACHE_HOME:-$HOME/.cache}/$toolchain_name/toolchains/$toolchain_name-$v"
+        toolchain_cache="${XDG_CACHE_HOME:-$HOME/.cache}/$cache_dir"
         mkdir -p "$toolchain_cache"
         cp "$zip" "$toolchain_cache/$(basename "$zip")"
         unzip -qo "$zip" -d "$toolchain_cache"

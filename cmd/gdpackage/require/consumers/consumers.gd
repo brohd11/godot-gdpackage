@@ -1,6 +1,6 @@
 extends "res://addons/_lib/gdsh/src/core/command_base.gd" #! gdp-ignore
 
-const RequireConsumers = preload("res://addons/gdpackage/src/class/release/require_consumers.gd")
+const RequireConsumers = preload("res://addons/_lib/gdpackage/export/src/release/require_consumers.gd")
 const PECommandUtils = preload("res://addons/gdpackage/src/class/command_utils.gd")
 
 const _HELP = \

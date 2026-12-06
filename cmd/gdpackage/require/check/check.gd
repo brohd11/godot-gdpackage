@@ -1,8 +1,8 @@
 extends "res://addons/_lib/gdsh/src/core/command_base.gd" #! gdp-ignore
 
-const RequireReport = preload("res://addons/gdpackage/src/class/release/require_report.gd")
-const RequireUpdate = preload("res://addons/gdpackage/src/class/release/require_update.gd")
-const RequireCheck = preload("res://addons/gdpackage/src/class/release/require_check.gd")
+const RequireReport = preload("res://addons/_lib/gdpackage/export/src/release/require_report.gd")
+const RequireUpdate = preload("res://addons/_lib/gdpackage/export/src/release/require_update.gd")
+const RequireCheck = preload("res://addons/_lib/gdpackage/export/src/release/require_check.gd")
 const PECommandUtils = preload("res://addons/gdpackage/src/class/command_utils.gd")
 
 const _HELP = \

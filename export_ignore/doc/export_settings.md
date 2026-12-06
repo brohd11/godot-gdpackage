@@ -66,7 +66,7 @@ external:
 - `include_min_version` - bool, defaults true. Writes the scanned minimum Godot version into the exported cfg when the API index is available.
 - `verify_boot` - bool, defaults true. Release verification enables the exported plugin and fails on errors it raises while running. See [Releases](releases.md#release-export). Turn it off for a plugin that needs a display or an extension the verify project doesn't have. An export entry may override it.
 - `verify_boot_seconds` - number, defaults 3. How long the plugin runs during that check.
-- `toolchain` - released GDPackage version used for isolated builds. Defaults to the development GDPackage version. See [Toolchains](releases.md#toolchain-and-lock-file).
+- `toolchain` - released export lib version used for isolated builds. Defaults to the development export lib's version, else its latest release. See [Toolchains](releases.md#toolchain-and-lock-file).
 - `parser_settings` - dictionary of settings for the file parsers. Applied to all exports unless overridden.
 
 #### parser_settings

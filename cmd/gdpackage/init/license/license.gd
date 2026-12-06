@@ -2,7 +2,7 @@ extends "res://addons/_lib/gdsh/src/core/command_base.gd" #! gdp-ignore
 
 const PluginExporter = preload("res://addons/gdpackage/src/class/plugin_exporter.gd")
 const PECommandUtils = preload("res://addons/gdpackage/src/class/command_utils.gd")
-const LicenseGenerator = preload("res://addons/gdpackage/src/class/license/license_generator.gd")
+const LicenseGenerator = preload("res://addons/_lib/gdpackage/export/src/license/license_generator.gd")
 
 # flag -> license id. Single source of truth shared by _get_flags/_process_flag and LicenseText.
 const LICENSES = {

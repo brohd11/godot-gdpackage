@@ -46,7 +46,7 @@ A tag has the form `#! tag value` or `#! tag mods; args`, and has to open its co
 - `#! gdp-skip-parse` - within the first 10 lines: the file is copied untouched, its dependencies aren't gathered, and the release compile check doesn't load it.
 - `#! struct` and `#! inline` - optimizer tags, owned by the shared GDScript optimizer. See [Optimization](optimization.md).
 
-Custom parsers under `gdpackage/src/class/export/parse/<extension>` can handle additional tags. Pass their settings through `options.parser_settings` in `export.yml`, see [Export settings](export_settings.md#parser_settings).
+Custom parsers under the export lib's `src/export/parse/<extension>` can handle additional tags. Pass their settings through `options.parser_settings` in `export.yml`, see [Export settings](export_settings.md#parser_settings).
 
 ---
 

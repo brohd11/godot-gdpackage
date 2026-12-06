@@ -6,9 +6,9 @@ const PECommandUtils = preload("res://addons/gdpackage/src/class/command_utils.g
 const ExportData = PluginExporter.PluginExporterStatic.ExportData
 const Export = ExportData.Export
 
-const VersionScanner = preload("res://addons/gdpackage/src/class/min_version/version_scanner.gd")
-const VersionApi = preload("res://addons/gdpackage/src/class/min_version/version_api.gd")
-const MinVersionStamp = preload("res://addons/gdpackage/src/class/min_version/min_version_stamp.gd")
+const VersionScanner = preload("res://addons/_lib/gdpackage/export/src/min_version/version_scanner.gd")
+const VersionApi = preload("res://addons/_lib/gdpackage/export/src/min_version/version_api.gd")
+const MinVersionStamp = preload("res://addons/_lib/gdpackage/export/src/min_version/min_version_stamp.gd")
 
 const UString = PluginExporter.UtilsRemote.UString
 
