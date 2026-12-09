@@ -9,8 +9,11 @@ const PackageCfg = MinVersionStamp.PackageCfg
 const _HELP = \
 "Write the packages the export crawl found into the target's own require list: its cfg require= by
 default, which build_require and test_require read through their @require default. Each tag is the
-required package's cfg version=, and a version not tagged in its checkout yet only warns. Packages
-under compile_require are left out - they install beside the package, not inside it.
+required package's cfg version=, and a version not tagged in its checkout yet only warns. A listed
+entry re-pins when its package is a checkout at a higher version; one that is no checkout keeps its
+pin. A package with neither git origin nor url= is skipped with a warning (and --prune is off).
+Packages under compile_require are left out - they install beside the package, not inside it.
+  --overwrite      re-pin every listed entry to its cfg version, lower or not, checkout or not
   --export-config  write the export config's build_require instead (an explicit list, @require dropped)
   --min-version    also stamp the cfg's minimum_engine_version: the crawl's scan or any touched
                    package's stored value, whichever is higher. Never lowers - see min_version --update
@@ -32,7 +35,7 @@ static func get_self_command_data() -> Dictionary:
 
 func _get_flags() -> Dictionary:
 	var options = Options.new()
-	options.add_option("--overwrite", {&"help": "Re-pin entries the config already lists to their current tag."})
+	options.add_option("--overwrite", {&"help": "Re-pin every listed entry to its cfg version, not just checkouts moving up."})
 	options.add_option("--prune", {&"help": "Drop entries the crawl did not find."})
 	options.add_option("--export-config", {&"help": "Write the export config's build_require instead of the cfg's require=."})
 	options.add_option("--min-version", {&"help": "Also raise the cfg's minimum_engine_version to what the crawl needs."})

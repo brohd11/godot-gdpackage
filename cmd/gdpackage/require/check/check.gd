@@ -55,11 +55,15 @@ func _execute(ctx:Context):
 		if report.folder_scan:
 			ctx.append_error(RequireReport.folder_scan_note(report))
 		sections.append(RequireReport.format(report, verbose_flag) if all_flag else "\n".join(RequireUpdate.self_list(report, verbose_flag)))
-		# Rows update can't pin would vanish from the list; say why, as update fails on them.
+		# Rows update can't pin would vanish from the list; say why. Unversioned ones fail update,
+		# unnamed ones (no git origin, no url=) it only skips.
 		if not all_flag:
-			unresolved = RequireUpdate.resolve_target(report).errors
+			var resolved = RequireUpdate.resolve_target(report)
+			unresolved = resolved.errors
 			for e in unresolved:
 				ctx.append_error(e)
+			for dir in resolved.unidentified:
+				ctx.append_error("warning: %s has no git origin and no url= in its cfg, so it can't be listed" % dir)
 	if not tags_flag:
 		ctx.append_output("\n\n".join(sections))
 		return ExitCode.FAIL if not unresolved.is_empty() else ExitCode.OK

@@ -62,9 +62,9 @@ gdpackage require consumers <owner/repo>
 - `--verbose` adds source references to the plain list or the `--all` report.
 - `--tags` validates declared build, compile and test requirements at their tags and checks the resolved graph. Understated requirements warn; invalid graphs fail.
 
-`require update` writes the discovered requirements into the package's cfg `require=`. Existing pins are kept.
+`require update` writes the discovered requirements into the package's cfg `require=`. An existing pin moves up when its dependency is a git checkout with a higher cfg version. Other existing pins are kept. A dependency with neither a git origin nor a cfg `url=` is skipped with a warning.
 
-- `--overwrite` re-pins existing entries to the dependency's current cfg version.
+- `--overwrite` re-pins every existing entry to the dependency's current cfg version, even when that is lower or the dependency isn't a checkout.
 - `--prune` removes requirements the crawl no longer finds.
 - `--export-config` writes an explicit `build_require` list in the export config instead.
 

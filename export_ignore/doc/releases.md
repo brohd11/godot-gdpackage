@@ -94,7 +94,9 @@ A package is the nearest folder with a `plugin.cfg` or `package.cfg`, so every f
 - Writes the list into the package's own cfg `require=`. `--export-config` writes an explicit `build_require` instead, dropping `"@require"`.
 - Only the target's list changes. Comments and key order elsewhere in the file are untouched.
 - A tag is `v` plus the required package's cfg `version=`. If that tag isn't in the package's checkout yet it warns, since tagging comes after the update. A package with no version to pin is an error, and nothing is written.
-- Entries already listed keep their tag, so a deliberate older pin survives. `--overwrite` re-pins them (a leading host and the `/source` marker are kept). `--prune` drops the ones the crawl no longer finds.
+- An entry already listed moves up to its checkout's version when the dependency is a git checkout in this project, since that is what you build against. The new tag doesn't have to exist yet; that only warns. A checkout below the pin keeps the pin and warns. A dependency that isn't a checkout keeps its tag, so a deliberate older pin survives.
+- `--overwrite` re-pins every listed entry, lower or not, checkout or not (a leading host and the `/source` marker are kept). `--prune` drops the ones the crawl no longer finds.
+- A dependency with neither a git origin nor a cfg `url=` can't be named. It is skipped with a warning and the rest is still written. `--prune` is off for that run, because a listed entry might be that dependency.
 - A package already under `compile_require` is left there.
 
 ## Trying local tags
