@@ -1,0 +1,136 @@
+# Fills an app's dependency folders in place, as one step of the app's own job: for a Godot project
+# that isn't a package (no cfg to build from), whose addons/ is gitignored. Runs the export lib's
+# install_cli.gd (GDPackageInstall.Installer) from a scratch toolchain project in $RUNNER_TEMP;
+# the checkout is only written at install paths, and its addon_manifest.yml isn't touched. Linux
+# and macOS runners. Callers check out with persist-credentials: false: the git auth here is global.
+name: gdpackage-gather-deps
+description: Installs a Godot app's gdpackage dependencies in place, from require specs or an addon_manifest.yml.
+
+inputs:
+  require:
+    description: "Require specs, one per line (owner/repo@vX, owner/repo/release@vX[:glob]); each installs with the requires it declares, resolved as a build resolves them. # starts a comment."
+    default: ""
+  manifest:
+    description: An addon_manifest.yml, relative to the workspace, instead of require. Each entry installs at the tag it records - a clone entry at the tag of its recorded version - without resolving requires.
+    default: ""
+  target-dir:
+    description: The project to install into (the folder holding project.godot), relative to the workspace.
+    default: "."
+  token:
+    description: Token dependencies are fetched with; one that reads private dependency repos (a fine-grained PAT with Contents read) makes them usable.
+    default: ${{ github.token }}
+  godot-version:
+    description: A godot-builds release name (4.6.3-stable, 4.8-beta1; a bare 4.7 means 4.7-stable) to install, cached. Reuse it through the godot-bin output.
+    default: ""
+  godot-bin:
+    description: A Godot binary already installed (4.6+), used instead of installing godot-version.
+    default: ""
+  exporter-version:
+    description: godot-gdpackage-export release to run (0.1.3+); empty means its latest release.
+    default: ""
+  deps:
+    description: "Install declared requires too: true or false; empty means true with require and false with manifest."
+    default: ""
+  force:
+    description: Reinstall versions that are already installed.
+    default: "false"
+
+outputs:
+  godot-bin:
+    description: The Godot binary the install ran with, for the job's import, tests and exports.
+    value: ${{ steps.godot.outputs.bin }}
+  installed:
+    description: 'What was installed, as JSON: [{"repo_id", "tag", "path", "version"}].'
+    value: ${{ steps.install.outputs.installed }}
+
+runs:
+  using: composite
+  steps:
+    - name: Check inputs
+      id: prep
+      shell: bash
+      run: bash "$GITHUB_ACTION_PATH/gather.sh" prepare
+      env:
+        REQUIRE: ${{ inputs.require }}
+        MANIFEST: ${{ inputs.manifest }}
+        TARGET_DIR: ${{ inputs.target-dir }}
+        GODOT_VERSION: ${{ inputs.godot-version }}
+        GODOT_BIN: ${{ inputs.godot-bin }}
+        DEPS: ${{ inputs.deps }}
+        FORCE: ${{ inputs.force }}
+
+    # The godot action's own script, from this same checkout of the repo.
+    - name: Resolve Godot
+      id: godot-resolve
+      if: inputs.godot-bin == ''
+      shell: bash
+      run: bash "$GITHUB_ACTION_PATH/../godot/godot.sh" resolve "$GODOT_VERSION"
+      env:
+        GODOT_VERSION: ${{ inputs.godot-version }}
+
+    - name: Cache Godot
+      if: inputs.godot-bin == ''
+      uses: actions/cache@v6
+      with:
+        path: ~/godot
+        key: ${{ steps.godot-resolve.outputs.cache-key }}
+
+    - name: Install Godot
+      if: inputs.godot-bin == ''
+      shell: bash
+      run: bash "$GITHUB_ACTION_PATH/../godot/godot.sh" install "$GODOT_VERSION"
+      env:
+        GODOT_VERSION: ${{ inputs.godot-version }}
+        GH_TOKEN: ${{ github.token }}
+
+    - name: Godot binary
+      id: godot
+      shell: bash
+      run: echo "bin=$BIN" >> "$GITHUB_OUTPUT"
+      env:
+        BIN: ${{ inputs.godot-bin || steps.godot-resolve.outputs.bin }}
+
+    # As in setup: global, since the install lib's mirrors live in the cache, not the checkout.
+    - name: Git auth
+      shell: bash
+      env:
+        TOKEN: ${{ inputs.token }}
+      run: |
+        set -euo pipefail
+        [ -n "$TOKEN" ] || exit 0
+        basic=$(printf 'x-access-token:%s' "$TOKEN" | base64 | tr -d '\n')
+        echo "::add-mask::$basic"
+        git config --global "http.https://github.com/.extraheader" "AUTHORIZATION: basic $basic"
+        # ssh-style url= values would skip the header.
+        git config --global --add "url.https://github.com/.insteadOf" "git@github.com:"
+        git config --global --add "url.https://github.com/.insteadOf" "ssh://git@github.com/"
+
+    # Tag mirrors, release zips and the toolchain zip; tags are trusted as immutable. Where
+    # Godot's OS.get_cache_dir() puts them.
+    - name: Cache downloads
+      uses: actions/cache@v6
+      with:
+        path: ${{ runner.os == 'macOS' && '~/Library/Caches/gdpackage' || '~/.cache/gdpackage' }}
+        key: gdpackage-deps-${{ runner.os }}-${{ steps.prep.outputs.hash }}
+        restore-keys: gdpackage-deps-${{ runner.os }}-
+
+    - name: Toolchain
+      shell: bash
+      run: bash "$GITHUB_ACTION_PATH/gather.sh" toolchain
+      env:
+        GODOT: ${{ steps.godot.outputs.bin }}
+        WS: ${{ runner.temp }}/gdpackage-toolchain
+        EXPORTER_VERSION: ${{ inputs.exporter-version }}
+        GH_TOKEN: ${{ github.token }}
+
+    - name: Install dependencies
+      id: install
+      shell: bash
+      run: bash "$GITHUB_ACTION_PATH/gather.sh" install
+      env:
+        GODOT: ${{ steps.godot.outputs.bin }}
+        WS: ${{ runner.temp }}/gdpackage-toolchain
+        TARGET: ${{ steps.prep.outputs.target }}
+        ARGS: ${{ steps.prep.outputs.args }}
+        # What the install lib's release lookups read; git uses the header above.
+        GITHUB_TOKEN: ${{ inputs.token }}

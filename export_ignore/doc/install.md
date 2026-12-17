@@ -53,3 +53,31 @@ The command wraps `GDPackageInstall.Installer` (`res://addons/_lib/gdpackage/ins
 var result = GDPackageInstall.Installer.new().install("owner/repo@v1.0.0", {"require": true})
 # result: {installed: [{repo_id, tag, path, version}], skipped, notes, warnings, errors}
 ```
+
+## Apps in CI
+
+A Godot app that uses packages, rather than being one, has no cfg for the release and test workflows to build from. In its own jobs the `gather-deps` action installs its dependencies in place, as one step:
+
+```yaml
+steps:
+  - uses: actions/checkout@v7
+    with:
+      persist-credentials: false
+  - id: deps
+    uses: brohd11/godot-gdpackage/.github/actions/gather-deps@main
+    with:
+      require: |
+        brohd11/godot-asset-browser-lib@v0.1.0
+      godot-version: "4.8-stable"
+      token: ${{ secrets.GDPACKAGE_DEPS_TOKEN || github.token }}
+  - run: '"${{ steps.deps.outputs.godot-bin }}" --headless --path . --import'
+```
+
+- `require` lists specs, one per line. Each installs with the requirements it declares, resolved as `--require` resolves them. With several, each requirement ends at the highest tag any of them needs.
+- `manifest: addon_manifest.yml` installs each manifest entry instead, at the tag it records, without resolving requirements (`deps: true` turns that on). Clones aren't installed: a `kind: clone` entry installs the tag of its recorded `version`. That version can be behind what the checkout at its branch holds, so prefer `require` for builds.
+- Only install paths are written. Project files are left alone, and the manifest isn't updated. Packages arrive whole, `.uid` files and `_export_ignore/` included, so their own tests can run.
+- Godot is installed and cached for `godot-version`, and its path is the `godot-bin` output, for the import, tests and exports that follow. Pass `godot-bin` instead to use one already installed. Linux and macOS runners; on macOS the binary is the one inside `Godot.app`.
+- `brohd11/godot-gdpackage/.github/actions/godot@main` installs Godot the same way, for jobs that need Godot without dependencies.
+- `token` reads private dependencies, as in [Private dependencies](releases.md#private-dependencies). Git authentication is set globally for the rest of the job.
+- `installed` outputs the installs as JSON. `exporter-version` pins the export lib release the install runs with (0.1.3 or newer).
+

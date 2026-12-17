@@ -118,6 +118,15 @@ godot --headless --path /path/to/project --script res://addons/gdpackage/ci/rele
 - Exit codes: `0` success, `1` failure, `2` invalid arguments.
 - The test entry prints a `PE_TEST_OUTPUT` JSON report. The release entry prints the exported zip paths as `PE_RELEASE_OUTPUT` JSON.
 
+The export lib (0.1.3+) also has an install entry, which installs into another project: an app's dependencies, from a toolchain project of its own. See [Apps in CI](install.md#apps-in-ci).
+
+```sh
+godot --headless --path /path/to/toolchain --script res://addons/_lib/gdpackage/export/ci/install_cli.gd -- \
+  --project /abs/path/to/app owner/repo@v1.0.0 [--require-file <file>] [--manifest <file>] [--deps|--no-deps] [--force]
+```
+
+- It prints a `PE_INSTALL_OUTPUT` JSON report: `{installed, skipped, notes, warnings, errors}`. Exit codes as above.
+
 ## As a gdsh package
 
 The commands also ship without the plugin, as a gdsh package (the `gdpackage-gdsh.zip` release asset):

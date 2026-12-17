@@ -1,0 +1,45 @@
+# A cached Godot build on a Linux or macOS runner, for any job: an app's import, tests and exports,
+# or gather-deps (which runs the same godot.sh, so callers that use both download Godot once).
+name: gdpackage-godot
+description: Installs and caches a Godot build on Linux or macOS; outputs the binary to run.
+
+inputs:
+  godot-version:
+    description: A godot-builds release name (4.6.3-stable, 4.8-beta1); a bare 4.7 means 4.7-stable.
+    required: true
+  token:
+    description: Token gh downloads the build with; godot-builds is public, so the default does.
+    default: ${{ github.token }}
+
+outputs:
+  bin:
+    description: The Godot binary, absolute; on macOS the one inside Godot.app.
+    value: ${{ steps.godot.outputs.bin }}
+  version:
+    description: The normalised godot-builds name.
+    value: ${{ steps.godot.outputs.version }}
+
+runs:
+  using: composite
+  steps:
+    - name: Resolve Godot
+      id: godot
+      shell: bash
+      run: bash "$GITHUB_ACTION_PATH/godot.sh" resolve "$GODOT_VERSION"
+      env:
+        GODOT_VERSION: ${{ inputs.godot-version }}
+
+    # Written as setup writes it: the cache's version hashes the path text, so ~/godot shares
+    # setup's Linux entries and an expanded path wouldn't.
+    - name: Cache Godot
+      uses: actions/cache@v6
+      with:
+        path: ~/godot
+        key: ${{ steps.godot.outputs.cache-key }}
+
+    - name: Install Godot
+      shell: bash
+      run: bash "$GITHUB_ACTION_PATH/godot.sh" install "$GODOT_VERSION"
+      env:
+        GODOT_VERSION: ${{ inputs.godot-version }}
+        GH_TOKEN: ${{ inputs.token }}
