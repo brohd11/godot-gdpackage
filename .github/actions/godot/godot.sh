@@ -5,7 +5,9 @@
 #   godot.sh install <version>   downloads into ~/godot unless bin is already there (a cache hit)
 # <version> is a godot-builds release name (4.6.3-stable, 4.8-beta1); a bare 4.7 means 4.7-stable.
 # Linux keeps setup's layout and cache key (~/godot/godot, godot-<v>-linux), so the two share a
-# cache. macOS runs the binary inside the .app, never through a symlink.
+# cache. macOS runs the binary inside the .app, never through a symlink. Its zip is the runner's
+# architecture (macos.arm64 / macos.x86_64, from 4.8-beta1) or else macos.universal (up to 4.7 and
+# 4.8's dev snapshots): the release's asset list decides, not a version rule.
 set -euo pipefail
 
 mode="${1:-}"
@@ -28,9 +30,10 @@ case "$RUNNER_OS/$RUNNER_ARCH" in
   Linux/ARM64)
     asset="Godot_v${version}_linux.arm64.zip"; member="Godot_v${version}_linux.arm64"
     bin="$dir/godot"; key="godot-$version-linux-arm64" ;;
-  macOS/*)
-    asset="Godot_v${version}_macos.universal.zip"; member="Godot.app"
-    bin="$dir/Godot.app/Contents/MacOS/Godot"; key="godot-$version-macos" ;;
+  macOS/ARM64|macOS/X64)
+    march=arm64; [ "$RUNNER_ARCH" = "X64" ] && march=x86_64
+    asset=""; member="Godot.app" # asset: see pick_macos_asset
+    bin="$dir/Godot.app/Contents/MacOS/Godot"; key="godot-$version-macos-$march" ;;
   *)
     echo "::error::no Godot install for $RUNNER_OS/$RUNNER_ARCH here: Linux and macOS runners only"; exit 1 ;;
 esac
@@ -41,6 +44,21 @@ run_limited() {
   if command -v timeout > /dev/null; then timeout --kill-after=10s "$limit" "$@"
   elif command -v gtimeout > /dev/null; then gtimeout --kill-after=10s "$limit" "$@"
   else "$@"; fi
+}
+
+# The macOS zip this release has: the runner's architecture, else universal.
+pick_macos_asset() {
+  local names candidate
+  if ! names=$(run_limited 60s gh release view "$version" --repo godotengine/godot-builds --json assets -q '.assets[].name'); then
+    echo "::error::Failed to list the assets of godotengine/godot-builds release $version"; exit 1
+  fi
+  for candidate in "Godot_v${version}_macos.${march}.zip" "Godot_v${version}_macos.universal.zip"; do
+    if grep -qxF "$candidate" <<< "$names"; then
+      asset="$candidate"; return 0
+    fi
+  done
+  echo "::error::godot-builds $version has no macos.$march or macos.universal zip; its macOS assets: $(grep -E '_macos\.[^.]+\.zip$' <<< "$names" | grep -v _mono_ | tr '\n' ' ')"
+  exit 1
 }
 
 check_version() {
@@ -66,6 +84,8 @@ case "$mode" in
       check_version
       exit 0
     fi
+    [ "$RUNNER_OS" != "macOS" ] || pick_macos_asset
+    echo "downloading $asset"
     tmp=$(mktemp -d "${RUNNER_TEMP:-/tmp}/godot-install.XXXXXX")
     trap 'rm -rf "$tmp"' EXIT
     for attempt in 1 2 3; do
